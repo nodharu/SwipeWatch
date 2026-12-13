@@ -1,4 +1,4 @@
-const VERSION='2.1';
+const VERSION='2.2';
 
 const BASE=`The Shawshank Redemption|1994|M|Drama|9.3
 The Godfather|1972|M|Crime,Drama|9.2
@@ -85,6 +85,8 @@ function syncBox(){const s=SY();return`<div class="box"><b>☁ Sync between devi
 function bindSync(g){g('sb1',()=>sync());g('sb2',()=>{setSY({});syncMsg='';renderSet()});g('sb3',()=>{const t=($('#tok').value||'').trim();if(!t)return;setSY({token:t});syncMsg='';sync().then(()=>renderSet())})}
 function localCache(){try{localStorage.setItem('swipewatch',DATA())}catch(e){try{localStorage.setItem('swipewatch',JSON.stringify(slim()))}catch(e2){}}}
 function loadCache(){try{const v=localStorage.getItem('swipewatch');if(v)adopt(JSON.parse(v))}catch(e){}}
+async function clearH(){try{(await idb()).transaction('h','readwrite').objectStore('h').delete('file')}catch(e){}fh=null;pending=null;st();render()}
+document.addEventListener('click',e=>{if(e.target.id==='bf'||e.target.id==='b6')clearH()});
 function registerSW(){if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})}
 /* ---- TMDB (movies + TV with real posters) ---- */
 let GM={},busy=false;
@@ -129,12 +131,12 @@ async function getH(){const d=await idb();return new Promise(res=>{const q=d.tra
 async function loadFrom(x){const o=JSON.parse(await(await x.getFile()).text()),cur=S;adopt(o);
   for(const id in cur.s)if(!(id in S.s)){S.s[id]=cur.s[id];S.items[id]=cur.items[id]||S.items[id];if(cur.s[id]==='q')S.q.push(id)}
   fh=x;boot();if(cur.h.length)save()}
-async function autoOpen(){try{if(!('showSaveFilePicker'in window))return;const x=await getH();if(!x)return;
+async function autoOpen(){try{if(!('showSaveFilePicker'in window)||SY().token)return;const x=await getH();if(!x)return;
   if(await x.queryPermission({mode:'readwrite'})==='granted'){await loadFrom(x);st();render()}else{pending=x;render()}}catch(e){}}
 let nokey=false;
 function banner(){const b=$('#bn');if(!pending){b.innerHTML=!S.key&&view!=='set'&&!nokey?'<div class="box">🖼️ Movie &amp; TV posters need a free TMDB key. <button id="bk" class="on">Add key</button> <button id="bx">Not now</button></div>':'';
   const k=$('#bk');if(k){k.onclick=()=>{view='set';render()};$('#bx').onclick=()=>{nokey=true;banner()}}return}
-  b.innerHTML=`<div class="box">📂 Your save file <b>${esc(pending.name)}</b> was found.<br><br><button id="bc" class="on">Continue with my save file</button></div>`;
+  b.innerHTML=`<div class="box">📂 Your save file <b>${esc(pending.name)}</b> was found.<br><br><button id="bc" class="on">Continue with my save file</button> <button id="bf">Don't ask again</button></div>`;
   $('#bc').onclick=async()=>{try{if(await pending.requestPermission({mode:'readwrite'})==='granted'){await loadFrom(pending);pending=null;st();render()}}catch(e){}}}
 /* ---- drag to re-prioritise ---- */
 function bindDrag(){document.querySelectorAll('[data-hd]').forEach(h=>h.onpointerdown=e=>{
@@ -209,7 +211,7 @@ function renderLists(){const items=listIds(tab).filter(i=>{const x=get(i);return
   bindDrag();items.slice(0,15).forEach(i=>ensureMeta(get(i)))}
 
 function renderSet(){const fs='showSaveFilePicker'in window;
-  main.innerHTML=syncBox()+`<div class="box"><b>Backup file (optional, desktop Chrome/Edge)</b><br>Also save a copy of your lists to a file on this computer.<br><br>
+  main.innerHTML=syncBox()+`<div class="box"><b>Backup file (optional, desktop Chrome/Edge)</b><br>Optional extra copy of your lists in a file on this computer (not needed when sync is on). <button id="b6">Forget linked file</button><br><br>
   ${fs?`<button id="b1">💾 Create save file</button> <button id="b2">📂 Open existing save file</button><br><small>Once linked, every swipe auto-saves to that file and the app finds it again by itself next time. Chrome may ask you to click Continue once; if it offers “Allow on every visit”, choose that.</small>`:`<button id="b3">⬇ Export lists</button> <button id="b4">⬆ Import lists</button><br><small>This browser can't auto-save to a file; use Chrome or Edge for that.</small>`}</div>
   <div class="box"><b>Movies & TV with real posters (TMDB)</b><br>Paste a free TMDB API key (themoviedb.org → Settings → API) to load up to ~10,000 popular and top-rated movies and shows with posters.<br><br><input id="key" placeholder="TMDB API key (v3)" value="${S.key||''}" style="width:100%"><br><br><button id="b5">Load titles</button></div>
   <div class="box">Everything is shown most-famous-first (anime by AniList popularity, movies and shows by TMDB vote count). Anime (${ANIME.length} titles) is built in, with posters from MyAnimeList; its badge shows the MAL average, not IMDb. English titles are looked up from Jikan as you browse and remembered in your save file.</div>`;
