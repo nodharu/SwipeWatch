@@ -1,0 +1,203 @@
+const VERSION='2.0';
+
+const BASE=`The Shawshank Redemption|1994|M|Drama|9.3
+The Godfather|1972|M|Crime,Drama|9.2
+The Dark Knight|2008|M|Action,Crime|9.0
+Pulp Fiction|1994|M|Crime,Drama|8.9
+Inception|2010|M|Sci-Fi,Action|8.8
+Interstellar|2014|M|Sci-Fi,Drama|8.7
+Parasite|2019|M|Thriller,Drama|8.5
+Breaking Bad|2008|T|Crime,Drama|9.5
+Game of Thrones|2011|T|Fantasy,Drama|9.2
+The Office|2005|T|Comedy|9.0
+Stranger Things|2016|T|Sci-Fi,Horror|8.7`.split('\n').map((l,i)=>{const[t,y,k,g,r]=l.split('|');return{id:'b'+i,t,y,k,g:g.split(','),r:+r,rs:'IMDb',vc:50000}});
+const P='https://cdn.myanimelist.net/images/anime/';
+const CAT=[...BASE,...ANIME.map(a=>({id:'a'+a[5],t:a[0],y:a[1],k:'A',g:a[3]?a[3].split(','):['Anime'],r:a[4],rs:'MAL',img:P+a[6]+'l.jpg',fb:P+a[6]+'.jpg|'+P+a[6]+'t.jpg',th:P+a[6]+'.jpg',mal:/^\d+$/.test(a[5])?a[5]:0,f:a[7]}))];
+const M={};CAT.forEach(x=>M[x.id]=x);const DK=new Set(BASE.map(b=>b.t.toLowerCase()+b.y));
+let S={s:{},q:[],h:[],items:{},key:'',en:{},meta:{},pr:{},ts:{},qt:0};
+let order=[];
+const TK={M:'MOVIE',T:'TV SHOW',A:'ANIME'};
+let view='swipe',tab='q',ft='all',fg='all',fh=null,dirty=false,timer;
+const $=s=>document.querySelector(s),main=$('#main');
+const get=id=>M[id]||S.items[id];
+const pass=x=>x&&(ft==='all'||x.k===ft)&&(fg==='all'||x.g.includes(fg));
+const hue=t=>{let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))%360;return h};
+const bg=t=>{const h=hue(t);return`linear-gradient(155deg,hsl(${h} 70% 42%),hsl(${(h+50)%360} 65% 16%))`};
+const GEN=()=>[...new Set(Object.values(M).flatMap(x=>x.g))].sort();
+/* ---- saving to a file on the PC ---- */
+const DATA=()=>JSON.stringify(S);
+function save(){stamp();try{if(!fh)localCache()}catch(e){}dirty=true;clearTimeout(timer);timer=setTimeout(flush,500);if(SY().token){clearTimeout(syt);syt=setTimeout(sync,2500)}st()}
+async function flush(){if(!fh)return st();try{const w=await fh.createWritable();await w.write(DATA());await w.close();dirty=false}catch(e){}st()}
+function st(){$('#st').textContent=[fh?(dirty?'saving…':'✓ '+fh.name):(dirty?'saved on this device':''),syncMsg].filter(Boolean).join(' · ');const e=$('#sm');if(e)e.textContent=syncMsg}
+function adopt(o){S=Object.assign({s:{},q:[],h:[],items:{},key:'',en:{},meta:{},pr:{},ts:{},qt:0},o);S.q=S.q.filter(i=>S.s[i]==='q');resetPrev()}
+async function linkFile(open){try{
+  if(open){[fh]=await showOpenFilePicker({types:[{accept:{'application/json':['.json']}}]});adopt(JSON.parse(await(await fh.getFile()).text()))}
+  else{fh=await showSaveFilePicker({suggestedName:'swipewatch-data.json',types:[{accept:{'application/json':['.json']}}]});await flush()}
+  putH(fh);st();boot();render()}catch(e){}}
+function exportF(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([DATA()],{type:'application/json'}));a.download='swipewatch-data.json';a.click();dirty=false;st()}
+function importF(){const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{adopt(JSON.parse(await i.files[0].text()));save();boot();render()};i.click()}
+addEventListener('beforeunload',e=>{if(false){}});
+/*SYNC-CORE-START*/
+let prev={s:{},q:'[]'},syt,syncMsg='',tmdbOnce=false,lastTouch=0;
+function resetPrev(){S.ts=S.ts||{};prev={s:Object.assign({},S.s),q:JSON.stringify(S.q)}}
+function stamp(){S.ts=S.ts||{};const now=Date.now();
+  for(const id in S.s)if(prev.s[id]!==S.s[id])S.ts[id]=now;
+  for(const id in prev.s)if(!(id in S.s)){S.s[id]=null;S.ts[id]=now}
+  const qj=JSON.stringify(S.q);if(qj!==prev.q)S.qt=now;prev={s:Object.assign({},S.s),q:qj}}
+function mergeS(L,R){const o=Object.assign({},L);o.s={};o.ts={};o.items=Object.assign({},R.items,L.items);
+  const ids=new Set([...Object.keys(L.s||{}),...Object.keys(R.s||{})]);
+  for(const id of ids){const tl=(L.ts||{})[id]||0,tr=(R.ts||{})[id]||0,useR=tr>tl,src=useR?R:L;
+    o.s[id]=src.s&&src.s[id]!==undefined?src.s[id]:null;o.ts[id]=Math.max(tl,tr);if(useR&&R.items&&R.items[id])o.items[id]=R.items[id]}
+  const nw=(R.qt||0)>(L.qt||0)?R:L,ot=nw===R?L:R,nq=nw.q||[];
+  o.q=[...nq,...(ot.q||[]).filter(i=>!nq.includes(i))].filter(i=>o.s[i]==='q');
+  for(const id in o.s)if(o.s[id]==='q'&&!o.q.includes(id))o.q.push(id);
+  o.qt=Math.max(L.qt||0,R.qt||0);o.key=L.key||R.key||'';return o}
+/*SYNC-CORE-END*/
+/* ---- sync through a private GitHub gist ---- */
+const SY=()=>{try{return JSON.parse(localStorage.getItem('swipewatch-sync')||'{}')}catch(e){return{}}};
+const setSY=o=>{try{localStorage.setItem('swipewatch-sync',JSON.stringify(o))}catch(e){}};
+async function gh(path,opt){const r=await fetch('https://api.github.com'+path,Object.assign({},opt,{headers:{Authorization:'Bearer '+SY().token,Accept:'application/vnd.github+json','Content-Type':'application/json'}}));
+  if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}return r.json()}
+const slim=()=>{const o=JSON.parse(JSON.stringify(S));o.meta={};o.en={};o.pr={};o.popDone=0;o.h=[];for(const id in o.items){delete o.items[id].syn;delete o.items[id].qd}return o};
+async function findGist(){const s=SY();if(s.gid)return s.gid;const l=await gh('/gists?per_page=100');const g=l.find(x=>x.description==='SwipeWatch sync');if(g){setSY(Object.assign(s,{gid:g.id}));return g.id}return null}
+async function pull(){const gid=await findGist();if(!gid)return null;const g=await gh('/gists/'+gid),f=g.files['swipewatch-data.json'];if(!f)return null;
+  let t=f.content;if(f.truncated)t=await(await fetch(f.raw_url)).text();return JSON.parse(t)}
+async function push(){const s=SY(),body=JSON.stringify({description:'SwipeWatch sync',public:false,files:{'swipewatch-data.json':{content:JSON.stringify(slim())}}});
+  if(s.gid)await gh('/gists/'+s.gid,{method:'PATCH',body});else{const g=await gh('/gists',{method:'POST',body});setSY(Object.assign(s,{gid:g.id}))}}
+let syncing=false;
+async function sync(){if(!SY().token||syncing)return;syncing=true;syncMsg='⟳ syncing…';st();
+  try{const rem=await pull();let changed=false,need=true;
+    if(rem){const before=JSON.stringify([S.s,S.q]);const m=mergeS(S,Object.assign({s:{},q:[],items:{},ts:{}},rem));S=Object.assign({},S,m);resetPrev();
+      for(const id in S.meta)if(M[id]){M[id].t2=S.meta[id].e;M[id].syn=S.meta[id].d}
+      changed=before!==JSON.stringify([S.s,S.q]);need=JSON.stringify([S.s,S.q,S.ts])!==JSON.stringify([rem.s,rem.q,rem.ts]);
+      if(S.key&&!tmdbOnce){tmdbOnce=true;loadTMDB(125)}resort()}
+    if(need)await push();
+    syncMsg='☁ synced '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    if(changed){try{if(!fh)localCache()}catch(e){}dirty=true;clearTimeout(timer);timer=setTimeout(flush,500);const t=document.querySelector('#top'),stale=t&&S.s[t.dataset.id];if(stale||(Date.now()-lastTouch>2500&&!document.querySelector('.row.drag')))render()}}
+  catch(e){syncMsg=e.status===401?'⚠ sync token rejected':'⚠ sync failed ('+(e.message||'offline')+')'}
+  syncing=false;st()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});setInterval(sync,60000);
+['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{lastTouch=Date.now()},true));
+function syncBox(){const s=SY();return`<div class="box"><b>☁ Sync between devices</b><br>${s.token?`Connected. <span id="sm">${esc(syncMsg)}</span><br><br><button id="sb1" class="on">Sync now</button> <button id="sb2">Disconnect this device</button>`:
+  `Keeps your lists identical on every device through a private GitHub gist.<br>1. On github.com: Settings → Developer settings → Personal access tokens → <i>Tokens (classic)</i> → Generate new token, tick only <b>gist</b>.<br>2. Paste the same token on each device:<br><br><input id="tok" placeholder="ghp_…" style="width:100%"><br><br><button id="sb3" class="on">Connect &amp; sync</button>`}<br><small>App ${VERSION} · catalogue ${CATALOG_VERSION}. The token stays on this device only.</small></div>`}
+function bindSync(g){g('sb1',()=>sync());g('sb2',()=>{setSY({});syncMsg='';renderSet()});g('sb3',()=>{const t=($('#tok').value||'').trim();if(!t)return;setSY({token:t});syncMsg='';sync().then(()=>renderSet())})}
+function localCache(){try{localStorage.setItem('swipewatch',DATA())}catch(e){try{localStorage.setItem('swipewatch',JSON.stringify(slim()))}catch(e2){}}}
+function loadCache(){try{const v=localStorage.getItem('swipewatch');if(v)adopt(JSON.parse(v))}catch(e){}}
+function registerSW(){if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})}
+/* ---- TMDB (movies + TV with real posters) ---- */
+let GM={},busy=false;
+async function tm(path,p){const r=await fetch(`https://api.themoviedb.org/3/${path}${path.includes('?')?'&':'?'}api_key=${S.key}&page=${p||1}`);if(!r.ok)throw 0;return r.json()}
+async function loadTMDB(pages){if(!S.key||busy)return;busy=true;
+  try{for(const k of['movie','tv']){(await tm(`genre/${k}/list`)).genres.forEach(g=>GM[g.id]=g.name)}}catch(e){busy=false;$('#st').textContent='TMDB key invalid';return}
+  let n=0;const jobs=[];for(const k of['movie','tv'])for(const l of['top_rated','popular'])for(let p=1;p<=pages;p++)jobs.push([k,l,p]);
+  while(jobs.length){const batch=jobs.splice(0,8);
+    await Promise.all(batch.map(async([k,l,p])=>{try{(await tm(`${k}/${l}`,p)).results.forEach(x=>{const id='t'+k[0]+x.id;if(M[id]||!x.poster_path||!x.vote_count)return;const fo=x.original_language&&x.original_language!=='en',nm=x.title||x.name,on=x.original_title||x.original_name;if(DK.has(nm.toLowerCase()+((x.release_date||x.first_air_date)||'').slice(0,4)))return;
+      M[id]={id,t:fo?on:nm,t2:fo&&on!==nm?nm:'',syn:x.overview||'',vc:x.vote_count,y:((x.release_date||x.first_air_date)||'').slice(0,4),k:k==='movie'?'M':'T',g:(x.genre_ids||[]).map(i=>GM[i]).filter(Boolean),r:Math.round(x.vote_average*10)/10,rs:'TMDB',img:'https://image.tmdb.org/t/p/w780'+x.poster_path,th:'https://image.tmdb.org/t/p/w342'+x.poster_path};
+      n++})}catch(e){}}));
+    $('#st').textContent=`loading… ${n} titles`;resort()}
+  busy=false;$('#st').textContent=`${Object.keys(M).length} titles`;render()}
+function boot(){for(const id in S.en)if(M[id])M[id].t2=S.en[id];for(const id in S.meta)if(M[id]){M[id].t2=S.meta[id].e;M[id].syn=S.meta[id].d}resort();loadPop();if(S.key){tmdbOnce=true;loadTMDB(125)}}
+/* ---- Synopsis + English names (anime) via AniList ---- */
+let mdl=null;const MQ=[];let mr=0;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sleep=t=>new Promise(r=>setTimeout(r,t));
+const clean=s=>(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').replace(/\n{3,}/g,'\n\n').trim();
+function setMeta(x,e,d){x.t2=e&&e.toLowerCase()!==x.t.toLowerCase()?e:'';x.syn=d;S.meta[x.id]={e:x.t2,d};if(S.items[x.id]){S.items[x.id].t2=x.t2;S.items[x.id].syn=d}
+  document.querySelectorAll('[data-en="'+x.id+'"]').forEach(n=>n.textContent=x.t2);
+  document.querySelectorAll('[data-sy="'+x.id+'"]').forEach(n=>n.textContent=sn(x));
+  if(mdl===x.id&&!$('#modal').hidden){$('#mt2').textContent=x.t2;$('#mb').textContent=d||'No synopsis available.'}save()}
+function ensureMeta(x){if(!x||x.k!=='A'||x.syn!==undefined||!x.mal||x.qd)return;x.qd=1;MQ.push(x);if(!mr){mr=1;setTimeout(pumpMeta,50)}}
+async function pumpMeta(){while(MQ.length){const b=MQ.splice(0,25);
+  try{const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
+    body:JSON.stringify({query:'query($ids:[Int]){Page(perPage:25){media(idMal_in:$ids,type:ANIME){idMal title{english}description(asHtml:false)}}}',variables:{ids:b.map(x=>+x.mal)}})});
+    if(r.status===429){b.forEach(x=>{x.qd=0;MQ.push(x)});await sleep(8000);continue}
+    if(!r.ok)throw 0;const med=(await r.json()).data.Page.media;
+    b.forEach(x=>{const m=med.find(z=>String(z.idMal)===String(x.mal));setMeta(x,m&&m.title.english||'',m?clean(m.description):'')})}
+  catch(e){b.forEach(x=>x.qd=0);$('#st').textContent='⚠ can\'t reach AniList (English titles/synopsis)';break}
+  await sleep(700)}mr=0}
+function showSyn(id){const x=get(id);if(!x)return;mdl=id;ensureMeta(M[id]);$('#mt').textContent=x.t;$('#mt2').textContent=x.t2||'';
+  $('#mb').textContent=x.syn||(x.k==='A'&&x.syn===undefined?'Loading synopsis…':'No synopsis available.');$('#modal').hidden=false}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-more]');if(b)showSyn(b.dataset.more);if(e.target.id==='modal'||e.target.id==='mx')$('#modal').hidden=true});
+addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').hidden=true});
+/* ---- remember the save file and re-open it automatically ---- */
+let pending=null;
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('swipewatch-handle',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>res(r.result);r.onerror=rej});
+async function putH(x){try{(await idb()).transaction('h','readwrite').objectStore('h').put(x,'file')}catch(e){}}
+async function getH(){const d=await idb();return new Promise(res=>{const q=d.transaction('h').objectStore('h').get('file');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})}
+async function loadFrom(x){const o=JSON.parse(await(await x.getFile()).text()),cur=S;adopt(o);
+  for(const id in cur.s)if(!(id in S.s)){S.s[id]=cur.s[id];S.items[id]=cur.items[id]||S.items[id];if(cur.s[id]==='q')S.q.push(id)}
+  fh=x;boot();if(cur.h.length)save()}
+async function autoOpen(){try{if(!('showSaveFilePicker'in window))return;const x=await getH();if(!x)return;
+  if(await x.queryPermission({mode:'readwrite'})==='granted'){await loadFrom(x);st();render()}else{pending=x;render()}}catch(e){}}
+let nokey=false;
+function banner(){const b=$('#bn');if(!pending){b.innerHTML=!S.key&&view!=='set'&&!nokey?'<div class="box">🖼️ Movie &amp; TV posters need a free TMDB key. <button id="bk" class="on">Add key</button> <button id="bx">Not now</button></div>':'';
+  const k=$('#bk');if(k){k.onclick=()=>{view='set';render()};$('#bx').onclick=()=>{nokey=true;banner()}}return}
+  b.innerHTML=`<div class="box">📂 Your save file <b>${esc(pending.name)}</b> was found.<br><br><button id="bc" class="on">Continue with my save file</button></div>`;
+  $('#bc').onclick=async()=>{try{if(await pending.requestPermission({mode:'readwrite'})==='granted'){await loadFrom(pending);pending=null;st();render()}}catch(e){}}}
+/* ---- drag to re-prioritise ---- */
+function bindDrag(){document.querySelectorAll('[data-hd]').forEach(h=>h.onpointerdown=e=>{
+  const row=h.closest('.row'),id=h.dataset.hd,rows=[...main.querySelectorAll('.row')],ids=rows.map(r=>r.querySelector('[data-hd]').dataset.hd),i0=rows.indexOf(row),y0=e.clientY;
+  const mids=rows.map(r=>{const b=r.getBoundingClientRect();return b.top+b.height/2}),rh=rows.length>1?mids[1]-mids[0]:0;let j=i0;
+  h.setPointerCapture(e.pointerId);row.classList.add('drag');rows.forEach(r=>r.style.transition='transform .12s');row.style.transition='none';
+  h.onpointermove=ev=>{const dy=ev.clientY-y0;row.style.transform=`translateY(${dy}px)`;const my=mids[i0]+dy;j=mids.filter((m,k)=>k!==i0&&m<my).length;
+    rows.forEach((r,k)=>{if(k===i0)return;const o=k<i0?k:k-1,ni=o<j?o:o+1;r.style.transform=`translateY(${(ni-k)*rh}px)`})};
+  const end=()=>{h.onpointermove=h.onpointerup=h.onpointercancel=null;
+    if(j!==i0){const others=ids.filter(x=>x!==id);S.q=S.q.filter(x=>x!==id);
+      if(j===0)S.q.splice(S.q.indexOf(others[0]),0,id);else S.q.splice(S.q.indexOf(others[j-1])+1,0,id);save()}render()};
+  h.onpointerup=end;h.onpointercancel=end})}
+/* ---- fame ordering: most famous first, types interleaved ---- */
+const KO={M:0,T:1,A:2};
+const sc=x=>x.k==='A'?(x.mal&&S.pr&&S.pr[x.mal]!=null?1e6-S.pr[x.mal]:x.f||0):(x.vc||0);
+function resort(){const by={},rk={};for(const id in M){const x=M[id];(by[x.k]=by[x.k]||[]).push(x)}
+  for(const k in by){by[k].sort((a,b)=>sc(b)-sc(a));by[k].forEach((x,i)=>rk[x.id]=i+(x.id[0]==='b'?1e5:0))}
+  order=Object.keys(M).sort((a,b)=>rk[a]-rk[b]||KO[M[a].k]-KO[M[b].k])}
+let popBusy=false;
+async function loadPop(){if(popBusy||S.popDone)return;popBusy=true;let rank=0;
+  try{for(let p=1;p<=40;p++){const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
+      body:JSON.stringify({query:'query($p:Int){Page(page:$p,perPage:50){media(type:ANIME,sort:POPULARITY_DESC,format_in:[TV,MOVIE]){idMal}}}',variables:{p}})});
+    if(r.status===429){await sleep(8000);p--;continue}if(!r.ok)throw 0;
+    (await r.json()).data.Page.media.forEach(m=>{if(m.idMal!=null&&S.pr[m.idMal]==null)S.pr[m.idMal]=rank;rank++});
+    await sleep(800);if(p%5===0)resort()}
+    S.popDone=1;save()}catch(e){}
+  popBusy=false;resort()}
+/* ---- UI ---- */
+function chips(){const f=[['all','All'],['M','Movies'],['T','TV'],['A','Anime']];
+  $('#filters').innerHTML=f.map(([k,l])=>`<button class="${ft===k?'on':''}" data-t="${k}">${l}</button>`).join('')+`<select id="gsel"><option value="all">All genres</option>${GEN().map(g=>`<option ${fg===g?'selected':''}>${g}</option>`).join('')}</select>`;
+  $('#gsel').onchange=e=>{fg=e.target.value;render()};document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{ft=b.dataset.t;render()})}
+const img=(x,t)=>{const s=t?x.th:x.img;return s?`<img class="${t?'':'pi'}" ${t?'loading="lazy"':''} referrerpolicy="no-referrer" src="${s}" data-fb="${x.fb||''}" onerror="var f=(this.dataset.fb||'').split('|').filter(Boolean);if(f.length){this.src=f.shift();this.dataset.fb=f.join('|')}else this.remove()">`:''};
+const sn=x=>{const s=x.syn||'';return s.length>260?s.slice(0,260).replace(/\s+\S*$/,'')+'…':s};
+const synHTML=x=>`<div class="syn" data-sy="${x.id}">${esc(sn(x))}</div><button class="more" data-more="${x.id}">Read full synopsis</button>`;
+function cardHTML(x,top){return`<div class="poster" style="background:${bg(x.t)}">${img(x)}<span class="type">${TK[x.k]}</span><span class="imdb"><small>${x.rs}</small>★ ${x.r.toFixed(1)}</span>${top?'<div class="stamp s-w">WATCHED</div><div class="stamp s-n">NOPE</div><div class="stamp s-q">WANT</div>':''}<h2>${x.t}</h2><div class="t2" data-en="${x.id}">${x.t2||''}</div><p>${x.y} · ${x.g.join(' · ')}</p>${top?synHTML(x):''}</div>`}
+function decide(x,v){S.s[x.id]=v;S.items[x.id]=x;S.h.push(x.id);if(v==='q'){S.q=S.q.filter(i=>i!==x.id);S.q.push(x.id)}save()}
+function renderSwipe(){const deck=[];for(const id of order){if(!S.s[id]&&pass(M[id])){deck.push(M[id]);if(deck.length>2)break}}
+  if(!deck.length){main.innerHTML=`<div class="empty">Nothing to swipe with these filters.</div>`;return}
+  const a=deck[0],b=deck[1];deck.forEach(ensureMeta);
+  main.innerHTML=`<div class="deck">${b?`<div class="card back">${cardHTML(b,false)}</div>`:''}<div class="card" id="top" data-id="${a.id}">${cardHTML(a,true)}</div></div><div class="btns"><button data-d="n" style="color:var(--r)">✕</button><button data-d="q" style="color:var(--b)">＋</button><button data-d="w" style="color:var(--g)">✓</button></div><div class="hint">→ watched · ← didn't watch · ↓ want to watch · ${Object.keys(M).length} titles loaded</div>`;
+  const el=$('#top'),st_=el.querySelectorAll('.stamp');let sx,sy,dx=0,dy=0,drag=false;
+  const fly=v=>{const X=v==='w'?1:v==='n'?-1:0;el.style.transition='transform .28s,opacity .28s';el.style.transform=`translate(${X*600}px,${v==='q'?700:dy}px) rotate(${X*30}deg)`;el.style.opacity=0;setTimeout(()=>{decide(a,v);render()},230)};
+  el.onpointerdown=e=>{if(e.target.closest('button'))return;drag=true;sx=e.clientX;sy=e.clientY;el.style.transition='none';el.setPointerCapture(e.pointerId)};
+  el.onpointermove=e=>{if(!drag)return;dx=e.clientX-sx;dy=Math.max(-30,e.clientY-sy);el.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/18}deg)`;const dn=dy>Math.abs(dx);st_[0].style.opacity=!dn&&dx>0?Math.min(1,dx/110):0;st_[1].style.opacity=!dn&&dx<0?Math.min(1,-dx/110):0;st_[2].style.opacity=dn?Math.min(1,dy/110):0};
+  const end=()=>{if(!drag)return;drag=false;if(dy>110&&dy>Math.abs(dx))fly('q');else if(dx>110)fly('w');else if(dx<-110)fly('n');else{el.style.transition='transform .2s';el.style.transform='';st_.forEach(s=>s.style.opacity=0)}dx=dy=0};
+  el.onpointerup=end;el.onpointercancel=end;document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>fly(b.dataset.d))}
+function move(id,d){const vis=S.q.filter(i=>pass(get(i)));if(d==='top')S.q=[id,...S.q.filter(i=>i!==id)];else{const o=vis[vis.indexOf(id)+d];if(o==null)return;const a=S.q.indexOf(id),b=S.q.indexOf(o);[S.q[a],S.q[b]]=[S.q[b],S.q[a]]}save();render()}
+function renderLists(){const nm={q:'Want to watch',w:'Watched',n:"Didn't watch"};const ids=Object.keys(S.s);
+  const L={q:S.q.filter(i=>S.s[i]==='q'),w:ids.filter(i=>S.s[i]==='w'),n:ids.filter(i=>S.s[i]==='n')};const items=L[tab].filter(i=>pass(get(i)));
+  main.innerHTML=`<div class="tabs">${Object.keys(nm).map(k=>`<button class="${tab===k?'on':''}" data-tab="${k}">${nm[k]} (${L[k].length})</button>`).join('')}</div>`+(tab==='q'&&items.length?'<div class="hint" style="margin:0 0 8px">Drag ≡ or the poster up/down to change priority</div>':'')+(items.length?items.map((id,n)=>{const x=get(id);
+   const a=(tab==='q'?`<button data-m="-1" data-id="${id}">▲</button><button data-m="1" data-id="${id}">▼</button><button data-m="top" data-id="${id}">⤒</button>`:'')+(tab!=='w'?`<button data-s="w" data-id="${id}">✓</button>`:'')+(tab!=='q'?`<button data-s="q" data-id="${id}">＋</button>`:'')+(tab==='w'?`<button data-s="n" data-id="${id}">✕</button>`:'')+`<button data-more="${id}" title="Synopsis">ⓘ</button><button data-s="x" data-id="${id}">↺</button>`;
+   return`<div class="row">${tab==='q'?`<div class="rank hd" data-hd="${id}">≡<br>${n+1}</div>`:''}<div class="th${tab==='q'?' hd':''}"${tab==='q'?` data-hd="${id}"`:''} style="background:${bg(x.t)}">${img(x,1)}</div><div class="info"><b>${x.t}</b><em class="t2" data-en="${x.id}">${x.t2||''}</em><span>${TK[x.k]} · ${x.y} · <span class="rt">★ ${x.r.toFixed(1)}</span> ${x.rs}<br>${x.g.join(', ')}</span></div><div class="act">${a}</div></div>`}).join(''):`<div class="empty">Nothing here yet.</div>`);
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
+  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;move(b.dataset.id,m==='top'?'top':+m)});
+  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const id=b.dataset.id,v=b.dataset.s;if(v==='x'){delete S.s[id];S.q=S.q.filter(i=>i!==id)}else{S.s[id]=v;S.q=S.q.filter(i=>i!==id);if(v==='q')S.q.push(id)}save();render()});bindDrag();items.slice(0,15).forEach(i=>ensureMeta(get(i)))}
+function renderSet(){const fs='showSaveFilePicker'in window;
+  main.innerHTML=syncBox()+`<div class="box"><b>Backup file (optional, desktop Chrome/Edge)</b><br>Also save a copy of your lists to a file on this computer.<br><br>
+  ${fs?`<button id="b1">💾 Create save file</button> <button id="b2">📂 Open existing save file</button><br><small>Once linked, every swipe auto-saves to that file and the app finds it again by itself next time. Chrome may ask you to click Continue once; if it offers “Allow on every visit”, choose that.</small>`:`<button id="b3">⬇ Export lists</button> <button id="b4">⬆ Import lists</button><br><small>This browser can't auto-save to a file; use Chrome or Edge for that.</small>`}</div>
+  <div class="box"><b>Movies & TV with real posters (TMDB)</b><br>Paste a free TMDB API key (themoviedb.org → Settings → API) to load up to ~10,000 popular and top-rated movies and shows with posters.<br><br><input id="key" placeholder="TMDB API key (v3)" value="${S.key||''}" style="width:100%"><br><br><button id="b5">Load titles</button></div>
+  <div class="box">Everything is shown most-famous-first (anime by AniList popularity, movies and shows by TMDB vote count). Anime (${ANIME.length} titles) is built in, with posters from MyAnimeList; its badge shows the MAL average, not IMDb. English titles are looked up from Jikan as you browse and remembered in your save file.</div>`;
+  const g=(i,f)=>{const e=$('#'+i);if(e)e.onclick=f};bindSync(g);g('b1',()=>linkFile(0));g('b2',()=>linkFile(1));g('b3',exportF);g('b4',importF);
+  g('b5',()=>{S.key=$('#key').value.trim();save();loadTMDB(125);view='swipe';render()})}
+function render(){chips();banner();for(const[k,i]of[['swipe','n-swipe'],['lists','n-lists'],['set','n-set']])$('#'+i).className=view===k?'on':'';$('#filters').style.display=view==='set'?'none':'';
+  view==='swipe'?renderSwipe():view==='lists'?renderLists():renderSet()}
+$('#n-swipe').onclick=()=>{view='swipe';render()};$('#n-lists').onclick=()=>{view='lists';render()};$('#n-set').onclick=()=>{view='set';render()};
+$('#undo').onclick=()=>{const id=S.h.pop();if(!id)return;delete S.s[id];S.q=S.q.filter(i=>i!==id);save();view='swipe';render()};
+addEventListener('keydown',e=>{if(view!=='swipe')return;const b={ArrowRight:'w',ArrowLeft:'n',ArrowDown:'q'}[e.key];if(b){const x=document.querySelector(`[data-d="${b}"]`);x&&x.click()}});
+loadCache();resort();render();autoOpen().then(sync,sync);loadPop();registerSW();
