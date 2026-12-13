@@ -1,4 +1,4 @@
-const VERSION='2.2';
+const VERSION='2.3';
 
 const BASE=`The Shawshank Redemption|1994|M|Drama|9.3
 The Godfather|1972|M|Crime,Drama|9.2
@@ -82,7 +82,15 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});s
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{lastTouch=Date.now()},true));
 function syncBox(){const s=SY();return`<div class="box"><b>☁ Sync between devices</b><br>${s.token?`Connected. <span id="sm">${esc(syncMsg)}</span><br><br><button id="sb1" class="on">Sync now</button> <button id="sb2">Disconnect this device</button>`:
   `Keeps your lists identical on every device through a private GitHub gist.<br>1. On github.com: Settings → Developer settings → Personal access tokens → <i>Tokens (classic)</i> → Generate new token, tick only <b>gist</b>.<br>2. Paste the same token on each device:<br><br><input id="tok" placeholder="ghp_…" style="width:100%"><br><br><button id="sb3" class="on">Connect &amp; sync</button>`}<br><small>App ${VERSION} · catalogue ${CATALOG_VERSION}. The token stays on this device only.</small></div>`}
-function bindSync(g){g('sb1',()=>sync());g('sb2',()=>{setSY({});syncMsg='';renderSet()});g('sb3',()=>{const t=($('#tok').value||'').trim();if(!t)return;setSY({token:t});syncMsg='';sync().then(()=>renderSet())})}
+function bindSync(g){g('r1',exportF);g('r2',restoreF);g('sb1',()=>sync());g('sb2',()=>{setSY({});syncMsg='';renderSet()});g('sb3',()=>{const t=($('#tok').value||'').trim();if(!t)return;setSY({token:t});syncMsg='';sync().then(()=>renderSet())})}
+function backupBox(){const n=Object.values(S.s).filter(Boolean).length;return`<div class="box"><b>🛟 Backup &amp; restore</b><br>Your lists hold ${n} titles right now. Download a copy, or merge an old save file (like your old <code>swipewatch-data.json</code>) back in. Restoring only adds titles that are missing or were removed; it never changes a title that is currently in one of your lists.<br><br><button id="r1">⬇ Download backup</button> <button id="r2">⬆ Restore from file</button><br><small id="rm"></small></div>`}
+function restoreFrom(o){let n=0;S.fav=S.fav||{};const it=o.items||{};
+  for(const id in(o.s||{})){const v=o.s[id];if(!v||S.s[id])continue;S.s[id]=v;if(it[id])S.items[id]=it[id];n++}
+  for(const id of(o.q||[]))if(S.s[id]==='q'&&!S.q.includes(id))S.q.push(id);
+  for(const id in(o.fav||{}))if(o.fav[id]&&!S.fav[id]){S.fav[id]=1;if(it[id]&&!S.items[id])S.items[id]=it[id]}
+  if(o.key&&!S.key)S.key=o.key;save();return n}
+function restoreF(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
+  i.onchange=async()=>{let msg;try{msg='Restored '+restoreFrom(JSON.parse(await i.files[0].text()))+' titles from the file.'}catch(e){msg='⚠ Could not read that file.'}render();const m=$('#rm');if(m)m.textContent=msg};i.click()}
 function localCache(){try{localStorage.setItem('swipewatch',DATA())}catch(e){try{localStorage.setItem('swipewatch',JSON.stringify(slim()))}catch(e2){}}}
 function loadCache(){try{const v=localStorage.getItem('swipewatch');if(v)adopt(JSON.parse(v))}catch(e){}}
 async function clearH(){try{(await idb()).transaction('h','readwrite').objectStore('h').delete('file')}catch(e){}fh=null;pending=null;st();render()}
@@ -211,7 +219,7 @@ function renderLists(){const items=listIds(tab).filter(i=>{const x=get(i);return
   bindDrag();items.slice(0,15).forEach(i=>ensureMeta(get(i)))}
 
 function renderSet(){const fs='showSaveFilePicker'in window;
-  main.innerHTML=syncBox()+`<div class="box"><b>Backup file (optional, desktop Chrome/Edge)</b><br>Optional extra copy of your lists in a file on this computer (not needed when sync is on). <button id="b6">Forget linked file</button><br><br>
+  main.innerHTML=syncBox()+backupBox()+`<div class="box"><b>Backup file (optional, desktop Chrome/Edge)</b><br>Optional extra copy of your lists in a file on this computer (not needed when sync is on). <button id="b6">Forget linked file</button><br><br>
   ${fs?`<button id="b1">💾 Create save file</button> <button id="b2">📂 Open existing save file</button><br><small>Once linked, every swipe auto-saves to that file and the app finds it again by itself next time. Chrome may ask you to click Continue once; if it offers “Allow on every visit”, choose that.</small>`:`<button id="b3">⬇ Export lists</button> <button id="b4">⬆ Import lists</button><br><small>This browser can't auto-save to a file; use Chrome or Edge for that.</small>`}</div>
   <div class="box"><b>Movies & TV with real posters (TMDB)</b><br>Paste a free TMDB API key (themoviedb.org → Settings → API) to load up to ~10,000 popular and top-rated movies and shows with posters.<br><br><input id="key" placeholder="TMDB API key (v3)" value="${S.key||''}" style="width:100%"><br><br><button id="b5">Load titles</button></div>
   <div class="box">Everything is shown most-famous-first (anime by AniList popularity, movies and shows by TMDB vote count). Anime (${ANIME.length} titles) is built in, with posters from MyAnimeList; its badge shows the MAL average, not IMDb. English titles are looked up from Jikan as you browse and remembered in your save file.</div>`;
