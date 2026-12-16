@@ -1,4 +1,4 @@
-const VERSION='2.3';
+const VERSION='2.4';
 
 const BASE=`The Shawshank Redemption|1994|M|Drama|9.3
 The Godfather|1972|M|Crime,Drama|9.2
@@ -12,20 +12,24 @@ Game of Thrones|2011|T|Fantasy,Drama|9.2
 The Office|2005|T|Comedy|9.0
 Stranger Things|2016|T|Sci-Fi,Horror|8.7`.split('\n').map((l,i)=>{const[t,y,k,g,r]=l.split('|');return{id:'b'+i,t,y,k,g:g.split(','),r:+r,rs:'IMDb',vc:50000}});
 const P='https://cdn.myanimelist.net/images/anime/';
-const CAT=[...BASE,...ANIME.map(a=>({id:'a'+a[5],t:a[0],y:a[1],k:'A',g:a[3]?a[3].split(','):['Anime'],r:a[4],rs:'MAL',img:P+a[6]+'l.jpg',fb:P+a[6]+'.jpg|'+P+a[6]+'t.jpg',th:P+a[6]+'.jpg',mal:/^\d+$/.test(a[5])?a[5]:0,f:a[7]}))];
+const SE={},SMAP={};
+const CAT=[...BASE,...ANIME.map(a=>{const g=a[3]?a[3].split(','):['Anime'],id='a'+a[5];
+  const o={id,t:a[0],y:a[1],k:'A',g,r:a[4],rs:'MAL',img:P+a[6]+'l.jpg',fb:P+a[6]+'.jpg|'+P+a[6]+'t.jpg',th:P+a[6]+'.jpg',mal:/^\d+$/.test(a[5])?a[5]:0,f:a[7]};
+  if(a[8])o.seasons=a[8].map((q,k)=>{const z={id:id+'.'+(k+1),k:'A',t:q[0],y:q[1],r:q[2],rs:'MAL',g,img:P+q[4]+'l.jpg',fb:P+q[4]+'.jpg|'+P+q[4]+'t.jpg',th:P+q[4]+'.jpg',mal:q[3]};SE[z.id]=z;SMAP['a'+q[3]]=id;return z});
+  return o})];
 const M={};CAT.forEach(x=>M[x.id]=x);const DK=new Set(BASE.map(b=>b.t.toLowerCase()+b.y));
 let S={s:{},q:[],h:[],items:{},key:'',en:{},meta:{},pr:{},ts:{},qt:0,fav:{},fts:{}};
 let order=[];
 const TK={M:'MOVIE',T:'TV SHOW',A:'ANIME'};
 let view='swipe',tab='q',ft='all',fg='all',fh=null,dirty=false,timer;
 const $=s=>document.querySelector(s),main=$('#main');
-const get=id=>M[id]||S.items[id];
+const get=id=>M[id]||SE[id]||S.items[id];
 const pass=x=>x&&(ft==='all'||x.k===ft)&&(fg==='all'||x.g.includes(fg));
 const hue=t=>{let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))%360;return h};
 const bg=t=>{const h=hue(t);return`linear-gradient(155deg,hsl(${h} 70% 42%),hsl(${(h+50)%360} 65% 16%))`};
 const GEN=()=>[...new Set(Object.values(M).flatMap(x=>x.g))].sort();
 /* ---- saving to a file on the PC ---- */
-const DATA=()=>JSON.stringify(S);
+const DATA=()=>JSON.stringify(S,(k,v)=>k==='seasons'||k==='si'?undefined:v);
 function save(){stamp();try{if(!fh)localCache()}catch(e){}dirty=true;clearTimeout(timer);timer=setTimeout(flush,500);if(SY().token){clearTimeout(syt);syt=setTimeout(sync,2500)}st()}
 async function flush(){if(!fh)return st();try{const w=await fh.createWritable();await w.write(DATA());await w.close();dirty=false}catch(e){}st()}
 function st(){$('#st').textContent=[fh?(dirty?'saving…':'✓ '+fh.name):(dirty?'saved on this device':''),syncMsg].filter(Boolean).join(' · ');const e=$('#sm');if(e)e.textContent=syncMsg}
@@ -60,7 +64,7 @@ const SY=()=>{try{return JSON.parse(localStorage.getItem('swipewatch-sync')||'{}
 const setSY=o=>{try{localStorage.setItem('swipewatch-sync',JSON.stringify(o))}catch(e){}};
 async function gh(path,opt){const r=await fetch('https://api.github.com'+path,Object.assign({},opt,{headers:{Authorization:'Bearer '+SY().token,Accept:'application/vnd.github+json','Content-Type':'application/json'}}));
   if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}return r.json()}
-const slim=()=>{const o=JSON.parse(JSON.stringify(S));o.meta={};o.en={};o.pr={};o.popDone=0;o.h=[];for(const id in o.items){delete o.items[id].syn;delete o.items[id].qd}return o};
+const slim=()=>{const o=JSON.parse(DATA());o.meta={};o.en={};o.pr={};o.popDone=0;o.h=[];for(const id in o.items){delete o.items[id].syn;delete o.items[id].qd}return o};
 async function findGist(){const s=SY();if(s.gid)return s.gid;const l=await gh('/gists?per_page=100');const g=l.find(x=>x.description==='SwipeWatch sync');if(g){setSY(Object.assign(s,{gid:g.id}));return g.id}return null}
 async function pull(){const gid=await findGist();if(!gid)return null;const g=await gh('/gists/'+gid),f=g.files['swipewatch-data.json'];if(!f)return null;
   let t=f.content;if(f.truncated)t=await(await fetch(f.raw_url)).text();return JSON.parse(t)}
@@ -70,9 +74,9 @@ let syncing=false;
 async function sync(){if(!SY().token||syncing)return;syncing=true;syncMsg='⟳ syncing…';st();
   try{const rem=await pull();let changed=false,need=true;
     if(rem){const before=JSON.stringify([S.s,S.q,S.fav]);const m=mergeS(S,Object.assign({s:{},q:[],items:{},ts:{}},rem));S=Object.assign({},S,m);resetPrev();
-      for(const id in S.meta)if(M[id]){M[id].t2=S.meta[id].e;M[id].syn=S.meta[id].d}
+      for(const id in S.meta){const o=M[id]||SE[id];if(o){o.t2=S.meta[id].e;o.syn=S.meta[id].d}}
       changed=before!==JSON.stringify([S.s,S.q,S.fav]);need=JSON.stringify([S.s,S.q,S.ts,S.fav,S.fts])!==JSON.stringify([rem.s,rem.q,rem.ts,rem.fav,rem.fts]);
-      if(S.key&&!tmdbOnce){tmdbOnce=true;loadTMDB(125)}resort()}
+      if(S.key&&!tmdbOnce){tmdbOnce=true;loadTMDB(125)}migrateSeasons();resort()}
     if(need)await push();
     syncMsg='☁ synced '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
     if(changed){try{if(!fh)localCache()}catch(e){}dirty=true;clearTimeout(timer);timer=setTimeout(flush,500);const t=document.querySelector('#top'),stale=t&&S.s[t.dataset.id];if(stale||(Date.now()-lastTouch>2500&&!document.querySelector('.row.drag')))render()}}
@@ -82,15 +86,17 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});s
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{lastTouch=Date.now()},true));
 function syncBox(){const s=SY();return`<div class="box"><b>☁ Sync between devices</b><br>${s.token?`Connected. <span id="sm">${esc(syncMsg)}</span><br><br><button id="sb1" class="on">Sync now</button> <button id="sb2">Disconnect this device</button>`:
   `Keeps your lists identical on every device through a private GitHub gist.<br>1. On github.com: Settings → Developer settings → Personal access tokens → <i>Tokens (classic)</i> → Generate new token, tick only <b>gist</b>.<br>2. Paste the same token on each device:<br><br><input id="tok" placeholder="ghp_…" style="width:100%"><br><br><button id="sb3" class="on">Connect &amp; sync</button>`}<br><small>App ${VERSION} · catalogue ${CATALOG_VERSION}. The token stays on this device only.</small></div>`}
-function bindSync(g){g('r1',exportF);g('r2',restoreF);g('sb1',()=>sync());g('sb2',()=>{setSY({});syncMsg='';renderSet()});g('sb3',()=>{const t=($('#tok').value||'').trim();if(!t)return;setSY({token:t});syncMsg='';sync().then(()=>renderSet())})}
+function bindSync(g){g('sh1',shareApp);g('r1',exportF);g('r2',restoreF);g('sb1',()=>sync());g('sb2',()=>{setSY({});syncMsg='';renderSet()});g('sb3',()=>{const t=($('#tok').value||'').trim();if(!t)return;setSY({token:t});syncMsg='';sync().then(()=>renderSet())})}
 function backupBox(){const n=Object.values(S.s).filter(Boolean).length;return`<div class="box"><b>🛟 Backup &amp; restore</b><br>Your lists hold ${n} titles right now. Download a copy, or merge an old save file (like your old <code>swipewatch-data.json</code>) back in. Restoring only adds titles that are missing or were removed; it never changes a title that is currently in one of your lists.<br><br><button id="r1">⬇ Download backup</button> <button id="r2">⬆ Restore from file</button><br><small id="rm"></small></div>`}
 function restoreFrom(o){let n=0;S.fav=S.fav||{};const it=o.items||{};
   for(const id in(o.s||{})){const v=o.s[id];if(!v||S.s[id])continue;S.s[id]=v;if(it[id])S.items[id]=it[id];n++}
   for(const id of(o.q||[]))if(S.s[id]==='q'&&!S.q.includes(id))S.q.push(id);
   for(const id in(o.fav||{}))if(o.fav[id]&&!S.fav[id]){S.fav[id]=1;if(it[id]&&!S.items[id])S.items[id]=it[id]}
-  if(o.key&&!S.key)S.key=o.key;save();return n}
+  if(o.key&&!S.key)S.key=o.key;migrateSeasons();save();return n}
 function restoreF(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
   i.onchange=async()=>{let msg;try{msg='Restored '+restoreFrom(JSON.parse(await i.files[0].text()))+' titles from the file.'}catch(e){msg='⚠ Could not read that file.'}render();const m=$('#rm');if(m)m.textContent=msg};i.click()}
+function shareBox(){if(!/^https?:$/.test(location.protocol))return'';return`<div class="box"><b>👥 Share with friends</b><br>Anyone can open this link and build their own lists. Their lists stay on their own device (or in their own GitHub account if they turn on sync), so you never see each other's.<br><br><button id="sh1" class="on">Share link</button> <small id="shm"></small></div>`}
+async function shareApp(){const u=location.origin+location.pathname.replace(/index\.html$/,'');try{if(navigator.share)await navigator.share({title:'SwipeWatch',text:'Swipe movies, shows & anime and keep your own lists:',url:u});else{await navigator.clipboard.writeText(u);$('#shm').textContent='Link copied'}}catch(e){}}
 function localCache(){try{localStorage.setItem('swipewatch',DATA())}catch(e){try{localStorage.setItem('swipewatch',JSON.stringify(slim()))}catch(e2){}}}
 function loadCache(){try{const v=localStorage.getItem('swipewatch');if(v)adopt(JSON.parse(v))}catch(e){}}
 async function clearH(){try{(await idb()).transaction('h','readwrite').objectStore('h').delete('file')}catch(e){}fh=null;pending=null;st();render()}
@@ -108,7 +114,7 @@ async function loadTMDB(pages){if(!S.key||busy)return;busy=true;
       n++})}catch(e){}}));
     $('#st').textContent=`loading… ${n} titles`;resort()}
   busy=false;$('#st').textContent=`${Object.keys(M).length} titles`;render()}
-function boot(){for(const id in S.en)if(M[id])M[id].t2=S.en[id];for(const id in S.meta)if(M[id]){M[id].t2=S.meta[id].e;M[id].syn=S.meta[id].d}resort();loadPop();if(S.key){tmdbOnce=true;loadTMDB(125)}}
+function boot(){for(const id in S.en)if(M[id])M[id].t2=S.en[id];for(const id in S.meta){const o=M[id]||SE[id];if(o){o.t2=S.meta[id].e;o.syn=S.meta[id].d}}resort();loadPop();if(S.key){tmdbOnce=true;loadTMDB(125)}}
 /* ---- Synopsis + English names (anime) via AniList ---- */
 let mdl=null;const MQ=[];let mr=0;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -127,7 +133,7 @@ async function pumpMeta(){while(MQ.length){const b=MQ.splice(0,25);
     b.forEach(x=>{const m=med.find(z=>String(z.idMal)===String(x.mal));setMeta(x,m&&m.title.english||'',m?clean(m.description):'')})}
   catch(e){b.forEach(x=>x.qd=0);$('#st').textContent='⚠ can\'t reach AniList (English titles/synopsis)';break}
   await sleep(700)}mr=0}
-function showSyn(id){const x=get(id);if(!x)return;mdl=id;ensureMeta(M[id]);$('#mt').textContent=x.t;$('#mt2').textContent=x.t2||'';
+function showSyn(id){const x=get(id);if(!x)return;mdl=id;ensureMeta(M[id]||SE[id]);$('#mt').textContent=x.t;$('#mt2').textContent=x.t2||'';
   $('#mb').textContent=x.syn||(x.k==='A'&&x.syn===undefined?'Loading synopsis…':'No synopsis available.');$('#modal').hidden=false}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-more]');if(b)showSyn(b.dataset.more);if(e.target.id==='modal'||e.target.id==='mx')$('#modal').hidden=true});
 addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').hidden=true});
@@ -138,7 +144,7 @@ async function putH(x){try{(await idb()).transaction('h','readwrite').objectStor
 async function getH(){const d=await idb();return new Promise(res=>{const q=d.transaction('h').objectStore('h').get('file');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})}
 async function loadFrom(x){const o=JSON.parse(await(await x.getFile()).text()),cur=S;adopt(o);
   for(const id in cur.s)if(!(id in S.s)){S.s[id]=cur.s[id];S.items[id]=cur.items[id]||S.items[id];if(cur.s[id]==='q')S.q.push(id)}
-  fh=x;boot();if(cur.h.length)save()}
+  fh=x;migrateSeasons();boot();if(cur.h.length)save()}
 async function autoOpen(){try{if(!('showSaveFilePicker'in window)||SY().token)return;const x=await getH();if(!x)return;
   if(await x.queryPermission({mode:'readwrite'})==='granted'){await loadFrom(x);st();render()}else{pending=x;render()}}catch(e){}}
 let nokey=false;
@@ -159,7 +165,8 @@ function bindDrag(){document.querySelectorAll('[data-hd]').forEach(h=>h.onpointe
   h.onpointerup=end;h.onpointercancel=end})}
 /* ---- fame ordering: most famous first, types interleaved ---- */
 const KO={M:0,T:1,A:2};
-const sc=x=>x.k==='A'?(x.mal&&S.pr&&S.pr[x.mal]!=null?1e6-S.pr[x.mal]:x.f||0):(x.vc||0);
+const popR=x=>{const r=(x.seasons||[x]).map(z=>z.mal&&S.pr?S.pr[z.mal]:null).filter(v=>v!=null);return r.length?Math.min(...r):null};
+const sc=x=>x.k==='A'?(popR(x)!=null?1e6-popR(x):x.f||0):(x.vc||0);
 function resort(){const by={},rk={};for(const id in M){const x=M[id];(by[x.k]=by[x.k]||[]).push(x)}
   for(const k in by){by[k].sort((a,b)=>sc(b)-sc(a));by[k].forEach((x,i)=>rk[x.id]=i+(x.id[0]==='b'?1e5:0))}
   order=Object.keys(M).sort((a,b)=>rk[a]-rk[b]||KO[M[a].k]-KO[M[b].k])}
@@ -177,7 +184,7 @@ let sq='';
 const sqEl=document.createElement('input');sqEl.id='sq';sqEl.type='search';sqEl.placeholder='Search your lists…';sqEl.oninput=()=>{sq=sqEl.value;render()};$('#filters').after(sqEl);
 const st21=document.createElement('style');st21.textContent='#sq{width:100%;margin:0 0 10px;padding:10px 14px;border-radius:12px}.tabs{flex-wrap:wrap}.tabs button{flex:1 1 30%}.act{max-width:140px}.act button.fv{color:#ff4d6d}.mb{display:block;width:100%;text-align:left;margin:6px 0;padding:12px 14px}.mb.on{border-color:var(--acc)}#mnx{position:absolute;top:12px;right:12px;padding:6px 10px}';document.head.appendChild(st21);
 const TABN={q:'Want to watch',w:'Watched',n:"Didn't watch",f:'❤ Favourites',d:"Don't want"};
-const matchQ=x=>!sq.trim()||[x.t,x.t2,x.y].join(' ').toLowerCase().includes(sq.trim().toLowerCase());
+const matchQ=x=>!sq.trim()||[x.t,x.t2,x.y,...(x.seasons||[]).map(z=>z.t)].join(' ').toLowerCase().includes(sq.trim().toLowerCase());
 function listIds(k){return k==='q'?S.q.filter(i=>S.s[i]==='q'):k==='f'?Object.keys(S.fav||{}).filter(i=>S.fav[i]):Object.keys(S.s).filter(i=>S.s[i]===k)}
 function chips(){const f=[['all','All'],['M','Movies'],['T','TV'],['A','Anime']];let c=null;
   if(view==='lists'){c={all:0,M:0,T:0,A:0};listIds(tab).map(get).filter(x=>x&&(fg==='all'||x.g.includes(fg))&&matchQ(x)).forEach(x=>{c.all++;c[x.k]++})}
@@ -186,19 +193,29 @@ function chips(){const f=[['all','All'],['M','Movies'],['T','TV'],['A','Anime']]
 const img=(x,t)=>{const s=t?x.th:x.img;return s?`<img class="${t?'':'pi'}" ${t?'loading="lazy"':''} referrerpolicy="no-referrer" src="${s}" data-fb="${x.fb||''}" onerror="var f=(this.dataset.fb||'').split('|').filter(Boolean);if(f.length){this.src=f.shift();this.dataset.fb=f.join('|')}else this.remove()">`:''};
 const sn=x=>{const s=x.syn||'';return s.length>260?s.slice(0,260).replace(/\s+\S*$/,'')+'…':s};
 const synHTML=x=>`<div class="syn" data-sy="${x.id}">${esc(sn(x))}</div><button class="more" data-more="${x.id}">Read full synopsis</button>`;
-function cardHTML(x,top){return`<div class="poster" style="background:${bg(x.t)}">${img(x)}<span class="type">${TK[x.k]}</span><span class="imdb"><small>${x.rs}</small>★ ${x.r.toFixed(1)}</span>${top?'<div class="stamp s-w">WATCHED</div><div class="stamp s-n">NOPE</div><div class="stamp s-q">WANT</div>':''}<h2>${x.t}</h2><div class="t2" data-en="${x.id}">${x.t2||''}</div><p>${x.y} · ${x.g.join(' · ')}</p>${top?synHTML(x):''}</div>`}
+const shown=x=>x.seasons&&x.si>=0?x.seasons[x.si]:x;
+const seaSel=x=>x.seasons?`<select class="sea" data-sea="${x.id}"><option value="-1">All seasons (${x.seasons.length})</option>${x.seasons.map((z,i)=>`<option value="${i}"${x.si===i?' selected':''}>${i+1}. ${esc(z.t)} · ${z.y||'?'} · ★${z.r.toFixed(1)}</option>`).join('')}</select>`:'';
+function cardHTML(x,top){const v=shown(x);return`<div class="poster" style="background:${bg(x.t)}">${img(v)}<span class="type">${TK[x.k]}${x.seasons?' · '+x.seasons.length+' SEASONS':''}</span><span class="imdb"><small>${v.rs}</small>★ ${v.r.toFixed(1)}</span>${top?'<div class="stamp s-w">WATCHED</div><div class="stamp s-n">NOPE</div><div class="stamp s-q">WANT</div>':''}<h2>${v.t}</h2><div class="t2" data-en="${v.id}">${v.t2||''}</div><p>${v.y} · ${x.g.join(' · ')}</p>${top?seaSel(x)+synHTML(v):''}</div>`}
 function decide(x,v){S.s[x.id]=v;S.items[x.id]=x;S.h.push(x.id);if(v==='q'){S.q=S.q.filter(i=>i!==x.id);S.q.push(x.id)}save()}
 function renderSwipe(){const deck=[];for(const id of order){if(!S.s[id]&&pass(M[id])){deck.push(M[id]);if(deck.length>2)break}}
   if(!deck.length){main.innerHTML=`<div class="empty">Nothing to swipe with these filters.</div>`;return}
-  const a=deck[0],b=deck[1];deck.forEach(ensureMeta);
+  const a=deck[0],b=deck[1];deck.forEach(z=>ensureMeta(shown(z)));
   main.innerHTML=`<div class="deck">${b?`<div class="card back">${cardHTML(b,false)}</div>`:''}<div class="card" id="top" data-id="${a.id}">${cardHTML(a,true)}</div></div><div class="btns"><button data-d="n" style="color:var(--r)">✕</button><button data-d="q" style="color:var(--b)">＋</button><button data-d="w" style="color:var(--g)">✓</button></div><div class="hint">→ watched · ← didn't watch · ↓ want to watch · ${Object.keys(M).length} titles loaded</div>`;
   const el=$('#top'),st_=el.querySelectorAll('.stamp');let sx,sy,dx=0,dy=0,drag=false;
   const fly=v=>{const X=v==='w'?1:v==='n'?-1:0;el.style.transition='transform .28s,opacity .28s';el.style.transform=`translate(${X*600}px,${v==='q'?700:dy}px) rotate(${X*30}deg)`;el.style.opacity=0;setTimeout(()=>{decide(a,v);render()},230)};
-  el.onpointerdown=e=>{if(e.target.closest('button'))return;drag=true;sx=e.clientX;sy=e.clientY;el.style.transition='none';el.setPointerCapture(e.pointerId)};
+  el.onpointerdown=e=>{if(e.target.closest('button,select'))return;drag=true;sx=e.clientX;sy=e.clientY;el.style.transition='none';el.setPointerCapture(e.pointerId)};
   el.onpointermove=e=>{if(!drag)return;dx=e.clientX-sx;dy=Math.max(-30,e.clientY-sy);el.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/18}deg)`;const dn=dy>Math.abs(dx);st_[0].style.opacity=!dn&&dx>0?Math.min(1,dx/110):0;st_[1].style.opacity=!dn&&dx<0?Math.min(1,-dx/110):0;st_[2].style.opacity=dn?Math.min(1,dy/110):0};
   const end=()=>{if(!drag)return;drag=false;if(dy>110&&dy>Math.abs(dx))fly('q');else if(dx>110)fly('w');else if(dx<-110)fly('n');else{el.style.transition='transform .2s';el.style.transform='';st_.forEach(s=>s.style.opacity=0)}dx=dy=0};
   el.onpointerup=end;el.onpointercancel=end;document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>fly(b.dataset.d))}
 function move(id,d){const vis=S.q.filter(i=>{const x=get(i);return pass(x)&&matchQ(x)});if(d==='top')S.q=[id,...S.q.filter(i=>i!==id)];else{const o=vis[vis.indexOf(id)+d];if(o==null)return;const a=S.q.indexOf(id),b=S.q.indexOf(o);[S.q[a],S.q[b]]=[S.q[b],S.q[a]]}save();render()}
+function migrateSeasons(){let ch=false;
+  for(const id of Object.keys(S.s)){const g=SMAP[id],v=S.s[id];if(!g||g===id||!v)continue;
+    if(!S.s[g]){S.s[g]=v;S.items[g]=M[g];if(v==='q'){const k=S.q.indexOf(id);S.q=S.q.filter(i=>i!==id);k>=0?S.q.splice(k,0,g):S.q.push(g)}}
+    S.s[id]=null;S.q=S.q.filter(i=>i!==id);ch=true}
+  for(const id of Object.keys(S.fav||{})){const g=SMAP[id];if(!g||g===id||!S.fav[id])continue;S.fav[g]=1;S.fav[id]=null;ch=true}
+  if(ch)save()}
+document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closest('[data-sea]');if(t){const x=M[t.dataset.sea];if(x){x.si=+t.value;render()}}});
+const st24=document.createElement('style');st24.textContent='.sea{margin-top:8px;max-width:100%;font-size:12px;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:6px 8px}.info .sea{display:block;width:100%;background:var(--card);color:var(--fg);border:1px solid var(--line)}.poster select.sea{position:relative;z-index:2}';document.head.appendChild(st24);
 function toggleFav(id){S.fav=S.fav||{};S.fav[id]=S.fav[id]?null:1;save();render()}
 function setStatus(id,v){if(v==='x'){delete S.s[id];S.q=S.q.filter(i=>i!==id);if(S.fav)S.fav[id]=null}else{S.s[id]=v;S.q=S.q.filter(i=>i!==id);if(v==='q')S.q.push(id)}save();render()}
 const mn=document.createElement('div');mn.className='modal';mn.id='menu';mn.hidden=true;document.body.appendChild(mn);
@@ -208,18 +225,18 @@ function openMenu(id){const x=get(id),cur=S.s[id],fv=S.fav&&S.fav[id];const b=(k
     if(k==='f')toggleFav(id);else if(k==='syn')showSyn(id);else setStatus(id,k)}}
 addEventListener('keydown',e=>{if(e.key==='Escape')mn.hidden=true});
 function renderLists(){const items=listIds(tab).filter(i=>{const x=get(i);return pass(x)&&matchQ(x)});
-  main.innerHTML=`<div class="tabs">${Object.keys(TABN).map(k=>`<button class="${tab===k?'on':''}" data-tab="${k}">${TABN[k]} (${listIds(k).length})</button>`).join('')}</div>`+(tab==='q'&&items.length?'<div class="hint" style="margin:0 0 8px">Drag ≡ or the poster up/down to change priority</div>':'')+(items.length?items.map((id,n)=>{const x=get(id),fv=S.fav&&S.fav[id];
+  main.innerHTML=`<div class="tabs">${Object.keys(TABN).map(k=>`<button class="${tab===k?'on':''}" data-tab="${k}">${TABN[k]} (${listIds(k).length})</button>`).join('')}</div>`+(tab==='q'&&items.length?'<div class="hint" style="margin:0 0 8px">Drag ≡ or the poster up/down to change priority</div>':'')+(items.length?items.map((id,n)=>{const x=get(id),fv=S.fav&&S.fav[id],v=shown(x);
    const a=(tab==='q'?`<button data-m="-1" data-id="${id}">▲</button><button data-m="1" data-id="${id}">▼</button><button data-m="top" data-id="${id}">⤒</button>`:'')+`<button data-fav="${id}" title="Favourite" class="${fv?'fv':''}">${fv?'❤':'♡'}</button><button data-menu="${id}" title="Move to another list">⋯</button>`;
    const sl=tab==='f'?` · ${S.s[id]?TABN[S.s[id]]:'not in a list'}`:'';
-   return`<div class="row">${tab==='q'?`<div class="rank hd" data-hd="${id}">≡<br>${n+1}</div>`:''}<div class="th${tab==='q'?' hd':''}"${tab==='q'?` data-hd="${id}"`:''} style="background:${bg(x.t)}">${img(x,1)}</div><div class="info"><b>${x.t}</b><em class="t2" data-en="${x.id}">${x.t2||''}</em><span>${TK[x.k]} · ${x.y}${sl} · <span class="rt">★ ${x.r.toFixed(1)}</span> ${x.rs}<br>${x.g.join(', ')}</span></div><div class="act">${a}</div></div>`}).join(''):`<div class="empty">${sq.trim()?'No matches.':'Nothing here yet.'}</div>`);
+   return`<div class="row">${tab==='q'?`<div class="rank hd" data-hd="${id}">≡<br>${n+1}</div>`:''}<div class="th${tab==='q'?' hd':''}"${tab==='q'?` data-hd="${id}"`:''} style="background:${bg(x.t)}">${img(v,1)}</div><div class="info"><b>${v.t}</b><em class="t2" data-en="${v.id}">${v.t2||''}</em><span>${TK[x.k]}${x.seasons?' · '+x.seasons.length+' seasons':''} · ${v.y}${sl} · <span class="rt">★ ${v.r.toFixed(1)}</span> ${v.rs}<br>${x.g.join(', ')}</span>${seaSel(x)}</div><div class="act">${a}</div></div>`}).join(''):`<div class="empty">${sq.trim()?'No matches.':'Nothing here yet.'}</div>`);
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
   document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;move(b.dataset.id,m==='top'?'top':+m)});
   document.querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>toggleFav(b.dataset.fav));
   document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>openMenu(b.dataset.menu));
-  bindDrag();items.slice(0,15).forEach(i=>ensureMeta(get(i)))}
+  bindDrag();items.slice(0,15).forEach(i=>ensureMeta(shown(get(i))))}
 
 function renderSet(){const fs='showSaveFilePicker'in window;
-  main.innerHTML=syncBox()+backupBox()+`<div class="box"><b>Backup file (optional, desktop Chrome/Edge)</b><br>Optional extra copy of your lists in a file on this computer (not needed when sync is on). <button id="b6">Forget linked file</button><br><br>
+  main.innerHTML=syncBox()+backupBox()+shareBox()+`<div class="box"><b>Backup file (optional, desktop Chrome/Edge)</b><br>Optional extra copy of your lists in a file on this computer (not needed when sync is on). <button id="b6">Forget linked file</button><br><br>
   ${fs?`<button id="b1">💾 Create save file</button> <button id="b2">📂 Open existing save file</button><br><small>Once linked, every swipe auto-saves to that file and the app finds it again by itself next time. Chrome may ask you to click Continue once; if it offers “Allow on every visit”, choose that.</small>`:`<button id="b3">⬇ Export lists</button> <button id="b4">⬆ Import lists</button><br><small>This browser can't auto-save to a file; use Chrome or Edge for that.</small>`}</div>
   <div class="box"><b>Movies & TV with real posters (TMDB)</b><br>Paste a free TMDB API key (themoviedb.org → Settings → API) to load up to ~10,000 popular and top-rated movies and shows with posters.<br><br><input id="key" placeholder="TMDB API key (v3)" value="${S.key||''}" style="width:100%"><br><br><button id="b5">Load titles</button></div>
   <div class="box">Everything is shown most-famous-first (anime by AniList popularity, movies and shows by TMDB vote count). Anime (${ANIME.length} titles) is built in, with posters from MyAnimeList; its badge shows the MAL average, not IMDb. English titles are looked up from Jikan as you browse and remembered in your save file.</div>`;
@@ -230,4 +247,4 @@ function render(){chips();banner();for(const[k,i]of[['swipe','n-swipe'],['lists'
 $('#n-swipe').onclick=()=>{view='swipe';render()};$('#n-lists').onclick=()=>{view='lists';render()};$('#n-set').onclick=()=>{view='set';render()};
 $('#undo').onclick=()=>{const id=S.h.pop();if(!id)return;delete S.s[id];S.q=S.q.filter(i=>i!==id);save();view='swipe';render()};
 addEventListener('keydown',e=>{if(view!=='swipe')return;const b={ArrowRight:'w',ArrowLeft:'n',ArrowDown:'q'}[e.key];if(b){const x=document.querySelector(`[data-d="${b}"]`);x&&x.click()}});
-loadCache();resort();render();autoOpen().then(sync,sync);loadPop();registerSW();
+loadCache();migrateSeasons();resort();render();autoOpen().then(sync,sync);loadPop();registerSW();
