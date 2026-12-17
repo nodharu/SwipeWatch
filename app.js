@@ -1,4 +1,4 @@
-const VERSION='2.9';
+const VERSION='2.10';
 const SHARED_KEY=(typeof SW_TMDB_KEY==='string'?SW_TMDB_KEY.trim():'');
 const KEY=()=>SHARED_KEY||S.key||'';
 const FRIENDS=!!window.SW_FRIENDS;
@@ -109,7 +109,7 @@ async function shareApp(){const u=shareUrl();const m=$('#shm');if(!u){if(m)m.tex
   try{if(navigator.share)await navigator.share({title:'SwipeWatch',text:'Swipe movies, shows & anime and keep your own lists:',url:u});else{await navigator.clipboard.writeText(u);if(m)m.textContent='Link copied';st26('Link copied: '+u)}}catch(e){if(e&&e.name!=='AbortError'){try{prompt('Copy this link and send it to your friends:',u)}catch(x){}}}}
 function st26(t){const e=$('#st');if(e){e.textContent=t;setTimeout(st,4000)}}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
-const st28=document.createElement('style');st28.textContent='@media (min-width:900px){.app{max-width:760px}.deck{height:min(74vh,680px)}.poster h2{font-size:34px}.btns button{width:72px;height:72px}.hint{font-size:13px}nav button{max-width:240px}}';document.head.appendChild(st28);
+const st28=document.createElement('style');st28.textContent='@media (min-width:900px){.app{max-width:620px}.deck{height:clamp(280px,calc(100vh - 350px),640px)!important;width:calc(clamp(280px,calc(100vh - 350px),640px)*2/3);max-width:100%;margin:6px auto 0}.poster h2{font-size:30px}.btns button{width:72px;height:72px}.hint{font-size:13px}nav button{max-width:240px}}';document.head.appendChild(st28);
 function localCache(){try{localStorage.setItem('swipewatch',DATA())}catch(e){try{localStorage.setItem('swipewatch',JSON.stringify(slim()))}catch(e2){}}}
 function loadCache(){try{const v=localStorage.getItem('swipewatch');if(v)adopt(JSON.parse(v))}catch(e){}}
 async function clearH(){try{(await idb()).transaction('h','readwrite').objectStore('h').delete('file')}catch(e){}fh=null;pending=null;st();render()}
