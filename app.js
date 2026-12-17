@@ -1,4 +1,4 @@
-const VERSION='2.17';
+const VERSION='2.18';
 const SHARED_KEY=(typeof SW_TMDB_KEY==='string'?SW_TMDB_KEY.trim():'');
 const KEY=()=>SHARED_KEY||S.key||'';
 const FRIENDS=!!window.SW_FRIENDS;
@@ -213,6 +213,7 @@ const matchQ=x=>!sq.trim()||[x.t,x.t2,x.y,...(x.seasons||[]).map(z=>z.t)].join('
 function listIds(k){return k==='q'?S.q.filter(i=>S.s[i]==='q'):k==='f'?Object.keys(S.fav||{}).filter(i=>S.fav[i]):Object.keys(S.s).filter(i=>S.s[i]===k)}
 function chips(){const f=[['all','All'],['M','Movies'],['T','TV'],['A','Anime']];let c=null;
   if(view==='lists'){c={all:0,M:0,T:0,A:0};listIds(tab).map(get).filter(x=>x&&(fg==='all'||x.g.includes(fg))&&matchQ(x)).forEach(x=>{c.all++;c[x.k]++})}
+  else if(view==='pick'){c={all:0,M:0,T:0,A:0};pkPool(true).map(get).forEach(x=>{c.all++;c[x.k]++})}
   $('#filters').innerHTML=f.map(([k,l])=>`<button class="${ft===k?'on':''}" data-t="${k}">${l}${c?` (${c[k]})`:''}</button>`).join('')+`<select id="gsel"><option value="all">All genres</option>${GEN().map(g=>`<option ${fg===g?'selected':''}>${g}</option>`).join('')}</select>`;
   $('#gsel').onchange=e=>{fg=e.target.value;render()};document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{ft=b.dataset.t;render()});
   const TN={all:'All',M:'Movies',T:'TV',A:'Anime'};ftog.textContent='⚙ '+TN[ft]+(fg!=='all'?' · '+fg:'')+(c?' · '+c.all:'')+' ▾';ftog.classList.toggle('act',ft!=='all'||fg!=='all')}
@@ -272,10 +273,55 @@ function renderSet(){const fs='showSaveFilePicker'in window;
   <div class="box">Everything is shown most-famous-first (anime by AniList popularity, movies and shows by TMDB vote count). Anime (${ANIME.length} titles) is built in, with posters from MyAnimeList; its badge shows the MAL average, not IMDb. English titles are looked up as you browse and remembered on this device.<br><small>App ${VERSION} · catalogue ${CATALOG_VERSION}</small></div>`;
   const g=(i,f)=>{const e=$('#'+i);if(e)e.onclick=f};bindSync(g);g('b1',()=>linkFile(0));g('b2',()=>linkFile(1));g('b3',exportF);g('b4',importF);
   g('b5',()=>{S.key=$('#key').value.trim();save();loadTMDB(125);view='swipe';render()})}
-const VO={swipe:0,lists:1,set:2};let lastView=null;
+/* ---- Pick: random chooser from your lists (2.18) ---- */
+const PK={src:{n:1,q:0},min:0,era:'all',rnd:{},cur:null,more:20,dir:0};
+try{const o=JSON.parse(localStorage.getItem('swipewatch-pick')||'{}');if(o.src)PK.src=o.src;if(o.min!=null)PK.min=+o.min;if(o.era)PK.era=o.era}catch(e){}
+const pkSave=()=>{try{localStorage.setItem('swipewatch-pick',JSON.stringify({src:PK.src,min:PK.min,era:PK.era}))}catch(e){}};
+const ERAS=[['all','Any year'],['2020','2020s'],['2010','2010s'],['2000','2000s'],['1990','1990s'],['old','Before 1990']];
+const eraOk=y=>{y=parseInt(y)||0;if(PK.era==='all')return true;if(PK.era==='old')return y>0&&y<1990;return y>=+PK.era&&y<+PK.era+10};
+function pkPool(anyType){const ids=[];for(const k of['n','q'])if(PK.src[k])for(const i of listIds(k))if(!ids.includes(i))ids.push(i);
+  return ids.filter(i=>{const x=get(i);return x&&x.g&&(anyType?(fg==='all'||x.g.includes(fg)):pass(x))&&(+x.r||0)>=PK.min&&eraOk(x.y)})
+    .map(i=>{if(PK.rnd[i]==null)PK.rnd[i]=Math.random();return i}).sort((a,b)=>PK.rnd[a]-PK.rnd[b])}
+function pkGo(id,d){PK.cur=id;PK.dir=d||0;render();if(!d)scrollTo({top:0,behavior:'smooth'})}
+function renderPick(){const pool=pkPool();let i=pool.indexOf(PK.cur);if(i<0){i=0;PK.cur=pool[0]||null}
+  const src=(k,l)=>`<button class="${PK.src[k]?'on':''}" data-pks="${k}">${l} (${listIds(k).length})</button>`;
+  let h=`<div class="pkh"><div class="pkt">🎲 What should I watch next?</div><div class="pkf"><span class="pkfl">From:</span>${src('n',"Didn't watch")}${src('q','Want to watch')}</div>
+  <div class="pkf"><select id="pkmin">${[0,6,7,7.5,8].map(v=>`<option value="${v}"${PK.min===v?' selected':''}>${v?'★ '+v+'+':'Any rating'}</option>`).join('')}</select><select id="pkera">${ERAS.map(([k,l])=>`<option value="${k}"${PK.era===k?' selected':''}>${l}</option>`).join('')}</select><button id="pksh" class="on">🎲 Shuffle</button></div>
+  <div class="pkhint">Type and genre: use the ⚙ filter button at the top.</div></div>`;
+  if(!PK.src.n&&!PK.src.q){main.innerHTML=h+'<div class="empty">Choose at least one list to pick from.</div>';pkBind(pool,i);return}
+  if(!pool.length){const raw=(PK.src.n?listIds('n').length:0)+(PK.src.q?listIds('q').length:0);
+    main.innerHTML=h+`<div class="empty">${raw?'Nothing matches these filters. Try a lower rating, another year or All genres.':'This list is empty. Swipe left (didn\'t watch) or down (want to watch) on titles in 🎬 Swipe to fill it.'}</div>`;pkBind(pool,i);return}
+  const x=get(PK.cur),v=shown(x);ensureMeta(v);const isTop=S.s[x.id]==='q'&&S.q[0]===x.id;
+  h+=`<div class="pkn">${i+1} of ${pool.length} · in ${TABN[S.s[x.id]]||'your lists'} · swipe the poster or use ‹ ›</div>
+  <div class="deck pkdeck"><div class="card${PK.dir?' pkin':''}" id="pkcard" style="--pdx:${PK.dir*60}px">${cardHTML(x,true)}</div></div>
+  <div class="pkb"><button id="pkp" title="Previous"${i?'':' disabled'}>‹</button><button id="pkr" title="Random jump">🎲</button><button id="pkgo" class="on"${isTop?' disabled':''}>${isTop?'✓ #1 in Want to watch':'▶ Watch next'}</button><button data-menu="${x.id}" title="Move to another list">⋯</button><button id="pkn" title="Next"${i<pool.length-1?'':' disabled'}>›</button></div>
+  <div class="pkl"><b>All ${pool.length} in random order</b> <small>· tap one to look at it</small></div>`+
+  pool.slice(0,PK.more).map((id,n)=>{const y=get(id),w=shown(y);return`<div class="row pkrow${id===PK.cur?' cur':''}" data-pk="${id}"><div class="rank">${n+1}</div><div class="th" style="background:${bg(y.t)}">${img(w,1)}</div><div class="info"><b>${esc(w.t)}</b><em class="t2" data-en="${w.id}">${w.t2||''}</em><span>${TK[y.k]}${y.seasons?' · '+y.seasons.length+' seasons':''} · ${w.y} · <span class="rt">★ ${(+w.r||0).toFixed(1)}</span><br>${y.g.join(', ')}</span></div></div>`}).join('')+
+  (pool.length>PK.more?`<button id="pkmore" class="mb" style="text-align:center">Show more (${pool.length-PK.more} left)</button>`:'');
+  main.innerHTML=h;PK.dir=0;pkBind(pool,i);pool.slice(0,15).forEach(id=>ensureMeta(shown(get(id))))}
+function pkBind(pool,i){const g=(s,f)=>{const e=$(s);if(e)e.onclick=f};
+  document.querySelectorAll('[data-pks]').forEach(b=>b.onclick=()=>{const k=b.dataset.pks;PK.src[k]=PK.src[k]?0:1;PK.more=20;pkSave();render()});
+  const mi=$('#pkmin'),er=$('#pkera');if(mi)mi.onchange=()=>{PK.min=+mi.value;PK.more=20;pkSave();render()};if(er)er.onchange=()=>{PK.era=er.value;PK.more=20;pkSave();render()};
+  g('#pksh',()=>{PK.rnd={};PK.cur=null;PK.more=20;PK.dir=1;render()});
+  g('#pkp',()=>{if(i>0)pkGo(pool[i-1],-1)});g('#pkn',()=>{if(i<pool.length-1)pkGo(pool[i+1],1)});
+  g('#pkr',()=>{if(pool.length<2)return;let j;do j=Math.floor(Math.random()*pool.length);while(j===i);pkGo(pool[j],1)});
+  g('#pkgo',()=>{const id=PK.cur,x=get(id);if(!x)return;S.s[id]='q';S.items[id]=x;S.q=[id,...S.q.filter(q=>q!==id)];
+    if(!PK.src.q)PK.cur=pool[i+1]||pool[i-1]||null;save();render();st26('✓ '+x.t+' is now #1 in Want to watch')});
+  g('#pkmore',()=>{PK.more+=20;render()});
+  document.querySelectorAll('.pkb [data-menu]').forEach(b=>b.onclick=()=>openMenu(b.dataset.menu));
+  document.querySelectorAll('[data-pk]').forEach(r=>r.onclick=()=>pkGo(r.dataset.pk,0));
+  const el=$('#pkcard');if(!el)return;let sx=0,dx=0,dr=false;
+  el.onpointerdown=e=>{if(e.target.closest('button,select'))return;dr=true;sx=e.clientX;dx=0;el.style.transition='none'};
+  el.onpointermove=e=>{if(!dr)return;dx=e.clientX-sx;if(Math.abs(dx)>8){el.setPointerCapture&&el.setPointerCapture(e.pointerId);el.style.transform=`translateX(${dx}px) rotate(${dx/30}deg)`}};
+  const end=()=>{if(!dr)return;dr=false;if(dx<-80&&i<pool.length-1)pkGo(pool[i+1],1);else if(dx>80&&i>0)pkGo(pool[i-1],-1);else{el.style.transition='transform .2s';el.style.transform=''}dx=0};
+  el.onpointerup=end;el.onpointercancel=end}
+addEventListener('keydown',e=>{if(view!=='pick'||!$('#pkcard')||(e.target.closest&&e.target.closest('input,select,textarea')))return;if(e.key==='ArrowRight')$('#pkn').click();else if(e.key==='ArrowLeft')$('#pkp').click()});
+const npk=document.createElement('button');npk.id='n-pick';npk.textContent='🎲 Pick';$('nav').insertBefore(npk,$('#n-set'));npk.onclick=()=>{view='pick';render()};
+const st218=document.createElement('style');st218.textContent='.pkh{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin:0 0 10px}.pkt{font-weight:800;font-size:16px;margin-bottom:4px}.pkf{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}.pkfl{font-size:13px;color:var(--mut)}.pkf button{padding:6px 12px;border-radius:99px;font-size:13px;font-weight:600}.pkf button.on{background:linear-gradient(135deg,var(--acc),#a583ff);border-color:transparent;color:#fff}.pkf select{flex:1 1 100px;min-width:0}.pkhint{font-size:11.5px;color:var(--mut);margin-top:8px}.pkn{text-align:center;font-size:12px;color:var(--mut);margin:2px 0 8px}.deck.pkdeck{width:min(100%,max(230px,calc((var(--dh) - 175px)*2/3)));touch-action:pan-y}.pkdeck .card{touch-action:pan-y}.pkin{animation:pkin .24s cubic-bezier(.2,.7,.2,1)}@keyframes pkin{from{opacity:0;transform:translateX(var(--pdx))}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.pkin{animation:none}}.pkb{display:flex;justify-content:center;align-items:center;gap:8px;margin:14px 0 20px}.pkb button{min-width:46px;height:46px;border-radius:99px;font-size:18px;font-weight:700;padding:0 12px}.pkb #pkgo{font-size:14px;padding:0 16px;white-space:nowrap}nav button{white-space:nowrap}@media (max-width:430px){nav{gap:4px;padding:8px 6px}nav button{padding:11px 4px;font-size:13.5px}}.pkb button:disabled{opacity:.4;cursor:default}.pkl{margin:4px 2px 8px;font-size:14px}.pkl small{color:var(--mut)}.pkrow{cursor:pointer}.pkrow.cur{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}@media (max-width:380px){.pkb{gap:5px}.pkb button{min-width:40px;height:42px;padding:0 9px}.pkb #pkgo{font-size:13px;padding:0 11px}}';document.head.appendChild(st218);
+const VO={swipe:0,lists:1,pick:2,set:3};let lastView=null;
 main.addEventListener('animationend',()=>main.classList.remove('vin'));
-function render(){chips();banner();for(const[k,i]of[['swipe','n-swipe'],['lists','n-lists'],['set','n-set']])$('#'+i).className=view===k?'on':'';$('#filters').style.display=view==='set'?'none':'';ftog.style.display=view==='set'?'none':'';if(view==='set')HDR.classList.remove('fopen');sqEl.style.display=view==='lists'?'':'none';main.classList.toggle('sw',view==='swipe');
-  view==='swipe'?renderSwipe():view==='lists'?renderLists():renderSet();
+function render(){chips();banner();for(const[k,i]of[['swipe','n-swipe'],['lists','n-lists'],['pick','n-pick'],['set','n-set']])$('#'+i).className=view===k?'on':'';$('#filters').style.display=view==='set'?'none':'';ftog.style.display=view==='set'?'none':'';if(view==='set')HDR.classList.remove('fopen');sqEl.style.display=view==='lists'?'':'none';main.classList.toggle('sw',view==='swipe');
+  view==='swipe'?renderSwipe():view==='lists'?renderLists():view==='pick'?renderPick():renderSet();
   if(lastView!==null&&lastView!==view){main.style.setProperty('--dx',(VO[view]>VO[lastView]?30:-30)+'px');main.classList.remove('vin');void main.offsetWidth;main.classList.add('vin')}lastView=view}
 $('#n-swipe').onclick=()=>{view='swipe';render()};$('#n-lists').onclick=()=>{view='lists';render()};$('#n-set').onclick=()=>{view='set';render()};
 $('#undo').onclick=()=>{const id=S.h.pop();if(!id)return;delete S.s[id];S.q=S.q.filter(i=>i!==id);save();view='swipe';render()};
