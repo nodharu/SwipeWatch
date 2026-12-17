@@ -1,4 +1,4 @@
-const VERSION='2.7';
+const VERSION='2.9';
 const SHARED_KEY=(typeof SW_TMDB_KEY==='string'?SW_TMDB_KEY.trim():'');
 const KEY=()=>SHARED_KEY||S.key||'';
 const FRIENDS=!!window.SW_FRIENDS;
@@ -91,7 +91,7 @@ function syncBox(){if(FRIENDS)return'';const s=SY();return`<div class="box"><b>�
   `Keeps your lists identical on every device through a private GitHub gist.<br>1. On github.com: Settings → Developer settings → Personal access tokens → <i>Tokens (classic)</i> → Generate new token, tick only <b>gist</b>.<br>2. Paste the same token on each device:<br><br><input id="tok" placeholder="ghp_…" style="width:100%"><br><br><button id="sb3" class="on">Connect &amp; sync</button>`}<br><small>The token stays on this device only.</small></div>`}
 function bindSync(g){g('sh1',shareApp);g('r1',exportF);g('r2',restoreF);g('sb1',()=>sync());g('sb2',()=>{setSY({});syncMsg='';renderSet()});g('sb3',()=>{const t=($('#tok').value||'').trim();if(!t)return;setSY({token:t});syncMsg='';sync().then(()=>renderSet())})}
 function backupBox(){const n=Object.values(S.s).filter(Boolean).length,fs='showSaveFilePicker'in window&&!FRIENDS;
-  return`<div class="box"><b>🛟 Backup &amp; restore</b><br>Your lists hold ${n} titles on this device. Download a copy, or merge an old save file back in (it only adds titles that are missing).<br><br><button id="r1">⬇ Download backup</button> <button id="r2">⬆ Restore from file</button><br><small id="rm"></small>${fs?`<br><br><small>Desktop Chrome/Edge can also save every change automatically to a file on this computer:</small><br><button id="b1">💾 Create save file</button> <button id="b2">📂 Open save file</button> <button id="b6">Forget linked file</button>`:''}</div>`}
+  return`<div class="box"><b>🛟 Backup &amp; restore</b><br>Your lists hold ${n} titles and are saved in this browser on this device${FRIENDS?' (works on phone and PC; clearing the browser\'s site data would erase them, so download a backup now and then)':''}. Download a copy, or merge an old save file back in (it only adds titles that are missing).<br><br><button id="r1">⬇ Download backup</button> <button id="r2">⬆ Restore from file</button><br><small id="rm"></small>${fs?`<br><br><small>Desktop Chrome/Edge can also save every change automatically to a file on this computer:</small><br><button id="b1">💾 Create save file</button> <button id="b2">📂 Open save file</button> <button id="b6">Forget linked file</button>`:''}</div>`}
 function restoreFrom(o){let n=0;S.fav=S.fav||{};const it=o.items||{};
   for(const id in(o.s||{})){const v=o.s[id];if(!v||S.s[id])continue;S.s[id]=v;if(it[id])S.items[id]=it[id];n++}
   for(const id of(o.q||[]))if(S.s[id]==='q'&&!S.q.includes(id))S.q.push(id);
@@ -101,13 +101,15 @@ function restoreF(){const i=document.createElement('input');i.type='file';i.acce
   i.onchange=async()=>{let msg;try{msg='Restored '+restoreFrom(JSON.parse(await i.files[0].text()))+' titles from the file.'}catch(e){msg='⚠ Could not read that file.'}render();const m=$('#rm');if(m)m.textContent=msg};i.click()}
 function shareBox(){return`<div class="box"><b>👥 Share with friends</b><br>Send friends this link. They get the app with their own empty lists, saved only on their own phone. You can't see theirs and they can't see yours.<br><br><button id="sh1" class="on">Share link</button> <small id="shm"></small></div>`}
 function shareUrl(){let b=/^https?:$/.test(location.protocol)?location.origin+location.pathname:'';
-  if(!b){try{b=localStorage.getItem('swipewatch-shareurl')||''}catch(e){}
-    if(!b){b=(prompt('Paste the web address of your app (your GitHub Pages link, for example https://yourname.github.io/swipewatch/):')||'').trim();if(!/^https?:\/\//.test(b))return'';try{localStorage.setItem('swipewatch-shareurl',b)}catch(e){}}}
+  if(!b){let old='';try{old=localStorage.getItem('swipewatch-shareurl')||''}catch(e){}
+    b=(prompt('Web address of your app (your GitHub Pages link, e.g. https://yourname.github.io/swipewatch/). Correct it here if it is wrong:',old)||'').trim();
+    if(!/^https?:\/\//.test(b))return'';try{localStorage.setItem('swipewatch-shareurl',b)}catch(e){}}
   return b.replace(/[^/]*\.html$/,'').replace(/\/?$/,'/')+'friends.html'}
 async function shareApp(){const u=shareUrl();const m=$('#shm');if(!u){if(m)m.textContent='No link yet';return}
   try{if(navigator.share)await navigator.share({title:'SwipeWatch',text:'Swipe movies, shows & anime and keep your own lists:',url:u});else{await navigator.clipboard.writeText(u);if(m)m.textContent='Link copied';st26('Link copied: '+u)}}catch(e){if(e&&e.name!=='AbortError'){try{prompt('Copy this link and send it to your friends:',u)}catch(x){}}}}
 function st26(t){const e=$('#st');if(e){e.textContent=t;setTimeout(st,4000)}}
-const shb=document.createElement('button');shb.id='shb';shb.title='Share with friends';shb.textContent='↗ Share';shb.onclick=shareApp;$('#undo').before(shb);
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+const st28=document.createElement('style');st28.textContent='@media (min-width:900px){.app{max-width:760px}.deck{height:min(74vh,680px)}.poster h2{font-size:34px}.btns button{width:72px;height:72px}.hint{font-size:13px}nav button{max-width:240px}}';document.head.appendChild(st28);
 function localCache(){try{localStorage.setItem('swipewatch',DATA())}catch(e){try{localStorage.setItem('swipewatch',JSON.stringify(slim()))}catch(e2){}}}
 function loadCache(){try{const v=localStorage.getItem('swipewatch');if(v)adopt(JSON.parse(v))}catch(e){}}
 async function clearH(){try{(await idb()).transaction('h','readwrite').objectStore('h').delete('file')}catch(e){}fh=null;pending=null;st();render()}
@@ -211,7 +213,7 @@ function decide(x,v){S.s[x.id]=v;S.items[x.id]=x;S.h.push(x.id);if(v==='q'){S.q=
 function renderSwipe(){const deck=[];for(const id of order){if(!S.s[id]&&pass(M[id])){deck.push(M[id]);if(deck.length>2)break}}
   if(!deck.length){main.innerHTML=progress()+`<div class="empty">Nothing to swipe with these filters.</div>`;return}
   const a=deck[0],b=deck[1];deck.forEach(z=>ensureMeta(shown(z)));
-  main.innerHTML=progress()+`<div class="deck">${b?`<div class="card back">${cardHTML(b,false)}</div>`:''}<div class="card" id="top" data-id="${a.id}">${cardHTML(a,true)}</div></div><div class="btns"><button data-d="n" style="color:var(--r)">✕</button><button data-d="q" style="color:var(--b)">＋</button><button data-d="w" style="color:var(--g)">✓</button></div><div class="hint">→ watched · ← didn't watch · ↓ want to watch · ${Object.keys(M).length} titles loaded</div>`;
+  main.innerHTML=progress()+`<div class="deck">${b?`<div class="card back">${cardHTML(b,false)}</div>`:''}<div class="card" id="top" data-id="${a.id}">${cardHTML(a,true)}</div></div><div class="btns"><button data-d="n" style="color:var(--r)">✕</button><button data-d="q" style="color:var(--b)">＋</button><button data-d="w" style="color:var(--g)">✓</button></div><div class="hint">→ watched · ← didn't watch · ↓ want to watch (on a PC: arrow keys work too) · ${Object.keys(M).length} titles loaded</div>`;
   const el=$('#top'),st_=el.querySelectorAll('.stamp');let sx,sy,dx=0,dy=0,drag=false;
   const fly=v=>{const X=v==='w'?1:v==='n'?-1:0;el.style.transition='transform .28s,opacity .28s';el.style.transform=`translate(${X*600}px,${v==='q'?700:dy}px) rotate(${X*30}deg)`;el.style.opacity=0;setTimeout(()=>{decide(a,v);render()},230)};
   el.onpointerdown=e=>{if(e.target.closest('button,select'))return;drag=true;sx=e.clientX;sy=e.clientY;el.style.transition='none';el.setPointerCapture(e.pointerId)};
