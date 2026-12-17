@@ -1,4 +1,4 @@
-const VERSION='2.6';
+const VERSION='2.7';
 const SHARED_KEY=(typeof SW_TMDB_KEY==='string'?SW_TMDB_KEY.trim():'');
 const KEY=()=>SHARED_KEY||S.key||'';
 const FRIENDS=!!window.SW_FRIENDS;
@@ -99,8 +99,15 @@ function restoreFrom(o){let n=0;S.fav=S.fav||{};const it=o.items||{};
   if(o.key&&!S.key)S.key=o.key;migrateSeasons();save();return n}
 function restoreF(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
   i.onchange=async()=>{let msg;try{msg='Restored '+restoreFrom(JSON.parse(await i.files[0].text()))+' titles from the file.'}catch(e){msg='⚠ Could not read that file.'}render();const m=$('#rm');if(m)m.textContent=msg};i.click()}
-function shareBox(){if(!/^https?:$/.test(location.protocol))return'';return`<div class="box"><b>👥 Share with friends</b><br>Send friends this link. They get the app with their own empty lists, saved only on their own phone. You can't see theirs and they can't see yours.<br><br><button id="sh1" class="on">Share link</button> <small id="shm"></small></div>`}
-async function shareApp(){const u=location.origin+location.pathname.replace(/[^/]*$/,'')+'friends.html';try{if(navigator.share)await navigator.share({title:'SwipeWatch',text:'Swipe movies, shows & anime and keep your own lists:',url:u});else{await navigator.clipboard.writeText(u);$('#shm').textContent='Link copied'}}catch(e){}}
+function shareBox(){return`<div class="box"><b>👥 Share with friends</b><br>Send friends this link. They get the app with their own empty lists, saved only on their own phone. You can't see theirs and they can't see yours.<br><br><button id="sh1" class="on">Share link</button> <small id="shm"></small></div>`}
+function shareUrl(){let b=/^https?:$/.test(location.protocol)?location.origin+location.pathname:'';
+  if(!b){try{b=localStorage.getItem('swipewatch-shareurl')||''}catch(e){}
+    if(!b){b=(prompt('Paste the web address of your app (your GitHub Pages link, for example https://yourname.github.io/swipewatch/):')||'').trim();if(!/^https?:\/\//.test(b))return'';try{localStorage.setItem('swipewatch-shareurl',b)}catch(e){}}}
+  return b.replace(/[^/]*\.html$/,'').replace(/\/?$/,'/')+'friends.html'}
+async function shareApp(){const u=shareUrl();const m=$('#shm');if(!u){if(m)m.textContent='No link yet';return}
+  try{if(navigator.share)await navigator.share({title:'SwipeWatch',text:'Swipe movies, shows & anime and keep your own lists:',url:u});else{await navigator.clipboard.writeText(u);if(m)m.textContent='Link copied';st26('Link copied: '+u)}}catch(e){if(e&&e.name!=='AbortError'){try{prompt('Copy this link and send it to your friends:',u)}catch(x){}}}}
+function st26(t){const e=$('#st');if(e){e.textContent=t;setTimeout(st,4000)}}
+const shb=document.createElement('button');shb.id='shb';shb.title='Share with friends';shb.textContent='↗ Share';shb.onclick=shareApp;$('#undo').before(shb);
 function localCache(){try{localStorage.setItem('swipewatch',DATA())}catch(e){try{localStorage.setItem('swipewatch',JSON.stringify(slim()))}catch(e2){}}}
 function loadCache(){try{const v=localStorage.getItem('swipewatch');if(v)adopt(JSON.parse(v))}catch(e){}}
 async function clearH(){try{(await idb()).transaction('h','readwrite').objectStore('h').delete('file')}catch(e){}fh=null;pending=null;st();render()}
