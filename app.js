@@ -1,4 +1,7 @@
-const VERSION='2.4';
+const VERSION='2.6';
+const SHARED_KEY=(typeof SW_TMDB_KEY==='string'?SW_TMDB_KEY.trim():'');
+const KEY=()=>SHARED_KEY||S.key||'';
+const FRIENDS=!!window.SW_FRIENDS;
 
 const BASE=`The Shawshank Redemption|1994|M|Drama|9.3
 The Godfather|1972|M|Crime,Drama|9.2
@@ -76,7 +79,7 @@ async function sync(){if(!SY().token||syncing)return;syncing=true;syncMsg='⟳ s
     if(rem){const before=JSON.stringify([S.s,S.q,S.fav]);const m=mergeS(S,Object.assign({s:{},q:[],items:{},ts:{}},rem));S=Object.assign({},S,m);resetPrev();
       for(const id in S.meta){const o=M[id]||SE[id];if(o){o.t2=S.meta[id].e;o.syn=S.meta[id].d}}
       changed=before!==JSON.stringify([S.s,S.q,S.fav]);need=JSON.stringify([S.s,S.q,S.ts,S.fav,S.fts])!==JSON.stringify([rem.s,rem.q,rem.ts,rem.fav,rem.fts]);
-      if(S.key&&!tmdbOnce){tmdbOnce=true;loadTMDB(125)}migrateSeasons();resort()}
+      if(KEY()&&!tmdbOnce){tmdbOnce=true;loadTMDB(125)}migrateSeasons();resort()}
     if(need)await push();
     syncMsg='☁ synced '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
     if(changed){try{if(!fh)localCache()}catch(e){}dirty=true;clearTimeout(timer);timer=setTimeout(flush,500);const t=document.querySelector('#top'),stale=t&&S.s[t.dataset.id];if(stale||(Date.now()-lastTouch>2500&&!document.querySelector('.row.drag')))render()}}
@@ -84,10 +87,11 @@ async function sync(){if(!SY().token||syncing)return;syncing=true;syncMsg='⟳ s
   syncing=false;st()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});setInterval(sync,60000);
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{lastTouch=Date.now()},true));
-function syncBox(){const s=SY();return`<div class="box"><b>☁ Sync between devices</b><br>${s.token?`Connected. <span id="sm">${esc(syncMsg)}</span><br><br><button id="sb1" class="on">Sync now</button> <button id="sb2">Disconnect this device</button>`:
-  `Keeps your lists identical on every device through a private GitHub gist.<br>1. On github.com: Settings → Developer settings → Personal access tokens → <i>Tokens (classic)</i> → Generate new token, tick only <b>gist</b>.<br>2. Paste the same token on each device:<br><br><input id="tok" placeholder="ghp_…" style="width:100%"><br><br><button id="sb3" class="on">Connect &amp; sync</button>`}<br><small>App ${VERSION} · catalogue ${CATALOG_VERSION}. The token stays on this device only.</small></div>`}
+function syncBox(){if(FRIENDS)return'';const s=SY();return`<div class="box"><b>☁ Sync between devices</b><br>${s.token?`Connected. <span id="sm">${esc(syncMsg)}</span><br><br><button id="sb1" class="on">Sync now</button> <button id="sb2">Disconnect this device</button>`:
+  `Keeps your lists identical on every device through a private GitHub gist.<br>1. On github.com: Settings → Developer settings → Personal access tokens → <i>Tokens (classic)</i> → Generate new token, tick only <b>gist</b>.<br>2. Paste the same token on each device:<br><br><input id="tok" placeholder="ghp_…" style="width:100%"><br><br><button id="sb3" class="on">Connect &amp; sync</button>`}<br><small>The token stays on this device only.</small></div>`}
 function bindSync(g){g('sh1',shareApp);g('r1',exportF);g('r2',restoreF);g('sb1',()=>sync());g('sb2',()=>{setSY({});syncMsg='';renderSet()});g('sb3',()=>{const t=($('#tok').value||'').trim();if(!t)return;setSY({token:t});syncMsg='';sync().then(()=>renderSet())})}
-function backupBox(){const n=Object.values(S.s).filter(Boolean).length;return`<div class="box"><b>🛟 Backup &amp; restore</b><br>Your lists hold ${n} titles right now. Download a copy, or merge an old save file (like your old <code>swipewatch-data.json</code>) back in. Restoring only adds titles that are missing or were removed; it never changes a title that is currently in one of your lists.<br><br><button id="r1">⬇ Download backup</button> <button id="r2">⬆ Restore from file</button><br><small id="rm"></small></div>`}
+function backupBox(){const n=Object.values(S.s).filter(Boolean).length,fs='showSaveFilePicker'in window&&!FRIENDS;
+  return`<div class="box"><b>🛟 Backup &amp; restore</b><br>Your lists hold ${n} titles on this device. Download a copy, or merge an old save file back in (it only adds titles that are missing).<br><br><button id="r1">⬇ Download backup</button> <button id="r2">⬆ Restore from file</button><br><small id="rm"></small>${fs?`<br><br><small>Desktop Chrome/Edge can also save every change automatically to a file on this computer:</small><br><button id="b1">💾 Create save file</button> <button id="b2">📂 Open save file</button> <button id="b6">Forget linked file</button>`:''}</div>`}
 function restoreFrom(o){let n=0;S.fav=S.fav||{};const it=o.items||{};
   for(const id in(o.s||{})){const v=o.s[id];if(!v||S.s[id])continue;S.s[id]=v;if(it[id])S.items[id]=it[id];n++}
   for(const id of(o.q||[]))if(S.s[id]==='q'&&!S.q.includes(id))S.q.push(id);
@@ -95,8 +99,8 @@ function restoreFrom(o){let n=0;S.fav=S.fav||{};const it=o.items||{};
   if(o.key&&!S.key)S.key=o.key;migrateSeasons();save();return n}
 function restoreF(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
   i.onchange=async()=>{let msg;try{msg='Restored '+restoreFrom(JSON.parse(await i.files[0].text()))+' titles from the file.'}catch(e){msg='⚠ Could not read that file.'}render();const m=$('#rm');if(m)m.textContent=msg};i.click()}
-function shareBox(){if(!/^https?:$/.test(location.protocol))return'';return`<div class="box"><b>👥 Share with friends</b><br>Anyone can open this link and build their own lists. Their lists stay on their own device (or in their own GitHub account if they turn on sync), so you never see each other's.<br><br><button id="sh1" class="on">Share link</button> <small id="shm"></small></div>`}
-async function shareApp(){const u=location.origin+location.pathname.replace(/index\.html$/,'');try{if(navigator.share)await navigator.share({title:'SwipeWatch',text:'Swipe movies, shows & anime and keep your own lists:',url:u});else{await navigator.clipboard.writeText(u);$('#shm').textContent='Link copied'}}catch(e){}}
+function shareBox(){if(!/^https?:$/.test(location.protocol))return'';return`<div class="box"><b>👥 Share with friends</b><br>Send friends this link. They get the app with their own empty lists, saved only on their own phone. You can't see theirs and they can't see yours.<br><br><button id="sh1" class="on">Share link</button> <small id="shm"></small></div>`}
+async function shareApp(){const u=location.origin+location.pathname.replace(/[^/]*$/,'')+'friends.html';try{if(navigator.share)await navigator.share({title:'SwipeWatch',text:'Swipe movies, shows & anime and keep your own lists:',url:u});else{await navigator.clipboard.writeText(u);$('#shm').textContent='Link copied'}}catch(e){}}
 function localCache(){try{localStorage.setItem('swipewatch',DATA())}catch(e){try{localStorage.setItem('swipewatch',JSON.stringify(slim()))}catch(e2){}}}
 function loadCache(){try{const v=localStorage.getItem('swipewatch');if(v)adopt(JSON.parse(v))}catch(e){}}
 async function clearH(){try{(await idb()).transaction('h','readwrite').objectStore('h').delete('file')}catch(e){}fh=null;pending=null;st();render()}
@@ -104,8 +108,8 @@ document.addEventListener('click',e=>{if(e.target.id==='bf'||e.target.id==='b6')
 function registerSW(){if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})}
 /* ---- TMDB (movies + TV with real posters) ---- */
 let GM={},busy=false;
-async function tm(path,p){const r=await fetch(`https://api.themoviedb.org/3/${path}${path.includes('?')?'&':'?'}api_key=${S.key}&page=${p||1}`);if(!r.ok)throw 0;return r.json()}
-async function loadTMDB(pages){if(!S.key||busy)return;busy=true;
+async function tm(path,p){const r=await fetch(`https://api.themoviedb.org/3/${path}${path.includes('?')?'&':'?'}api_key=${KEY()}&page=${p||1}`);if(!r.ok)throw 0;return r.json()}
+async function loadTMDB(pages){if(!KEY()||busy)return;busy=true;
   try{for(const k of['movie','tv']){(await tm(`genre/${k}/list`)).genres.forEach(g=>GM[g.id]=g.name)}}catch(e){busy=false;$('#st').textContent='TMDB key invalid';return}
   let n=0;const jobs=[];for(const k of['movie','tv'])for(const l of['top_rated','popular'])for(let p=1;p<=pages;p++)jobs.push([k,l,p]);
   while(jobs.length){const batch=jobs.splice(0,8);
@@ -114,7 +118,7 @@ async function loadTMDB(pages){if(!S.key||busy)return;busy=true;
       n++})}catch(e){}}));
     $('#st').textContent=`loading… ${n} titles`;resort()}
   busy=false;$('#st').textContent=`${Object.keys(M).length} titles`;render()}
-function boot(){for(const id in S.en)if(M[id])M[id].t2=S.en[id];for(const id in S.meta){const o=M[id]||SE[id];if(o){o.t2=S.meta[id].e;o.syn=S.meta[id].d}}resort();loadPop();if(S.key){tmdbOnce=true;loadTMDB(125)}}
+function boot(){for(const id in S.en)if(M[id])M[id].t2=S.en[id];for(const id in S.meta){const o=M[id]||SE[id];if(o){o.t2=S.meta[id].e;o.syn=S.meta[id].d}}resort();loadPop();if(KEY()){tmdbOnce=true;loadTMDB(125)}}
 /* ---- Synopsis + English names (anime) via AniList ---- */
 let mdl=null;const MQ=[];let mr=0;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -145,10 +149,10 @@ async function getH(){const d=await idb();return new Promise(res=>{const q=d.tra
 async function loadFrom(x){const o=JSON.parse(await(await x.getFile()).text()),cur=S;adopt(o);
   for(const id in cur.s)if(!(id in S.s)){S.s[id]=cur.s[id];S.items[id]=cur.items[id]||S.items[id];if(cur.s[id]==='q')S.q.push(id)}
   fh=x;migrateSeasons();boot();if(cur.h.length)save()}
-async function autoOpen(){try{if(!('showSaveFilePicker'in window)||SY().token)return;const x=await getH();if(!x)return;
+async function autoOpen(){try{if(!('showSaveFilePicker'in window)||SY().token||FRIENDS)return;const x=await getH();if(!x)return;
   if(await x.queryPermission({mode:'readwrite'})==='granted'){await loadFrom(x);st();render()}else{pending=x;render()}}catch(e){}}
 let nokey=false;
-function banner(){const b=$('#bn');if(!pending){b.innerHTML=!S.key&&view!=='set'&&!nokey?'<div class="box">🖼️ Movie &amp; TV posters need a free TMDB key. <button id="bk" class="on">Add key</button> <button id="bx">Not now</button></div>':'';
+function banner(){const b=$('#bn');if(!pending){b.innerHTML=!KEY()&&view!=='set'&&!nokey?'<div class="box">🖼️ Movie &amp; TV posters need a free TMDB key. <button id="bk" class="on">Add key</button> <button id="bx">Not now</button></div>':'';
   const k=$('#bk');if(k){k.onclick=()=>{view='set';render()};$('#bx').onclick=()=>{nokey=true;banner()}}return}
   b.innerHTML=`<div class="box">📂 Your save file <b>${esc(pending.name)}</b> was found.<br><br><button id="bc" class="on">Continue with my save file</button> <button id="bf">Don't ask again</button></div>`;
   $('#bc').onclick=async()=>{try{if(await pending.requestPermission({mode:'readwrite'})==='granted'){await loadFrom(pending);pending=null;st();render()}}catch(e){}}}
@@ -198,9 +202,9 @@ const seaSel=x=>x.seasons?`<select class="sea" data-sea="${x.id}"><option value=
 function cardHTML(x,top){const v=shown(x);return`<div class="poster" style="background:${bg(x.t)}">${img(v)}<span class="type">${TK[x.k]}${x.seasons?' · '+x.seasons.length+' SEASONS':''}</span><span class="imdb"><small>${v.rs}</small>★ ${v.r.toFixed(1)}</span>${top?'<div class="stamp s-w">WATCHED</div><div class="stamp s-n">NOPE</div><div class="stamp s-q">WANT</div>':''}<h2>${v.t}</h2><div class="t2" data-en="${v.id}">${v.t2||''}</div><p>${v.y} · ${x.g.join(' · ')}</p>${top?seaSel(x)+synHTML(v):''}</div>`}
 function decide(x,v){S.s[x.id]=v;S.items[x.id]=x;S.h.push(x.id);if(v==='q'){S.q=S.q.filter(i=>i!==x.id);S.q.push(x.id)}save()}
 function renderSwipe(){const deck=[];for(const id of order){if(!S.s[id]&&pass(M[id])){deck.push(M[id]);if(deck.length>2)break}}
-  if(!deck.length){main.innerHTML=`<div class="empty">Nothing to swipe with these filters.</div>`;return}
+  if(!deck.length){main.innerHTML=progress()+`<div class="empty">Nothing to swipe with these filters.</div>`;return}
   const a=deck[0],b=deck[1];deck.forEach(z=>ensureMeta(shown(z)));
-  main.innerHTML=`<div class="deck">${b?`<div class="card back">${cardHTML(b,false)}</div>`:''}<div class="card" id="top" data-id="${a.id}">${cardHTML(a,true)}</div></div><div class="btns"><button data-d="n" style="color:var(--r)">✕</button><button data-d="q" style="color:var(--b)">＋</button><button data-d="w" style="color:var(--g)">✓</button></div><div class="hint">→ watched · ← didn't watch · ↓ want to watch · ${Object.keys(M).length} titles loaded</div>`;
+  main.innerHTML=progress()+`<div class="deck">${b?`<div class="card back">${cardHTML(b,false)}</div>`:''}<div class="card" id="top" data-id="${a.id}">${cardHTML(a,true)}</div></div><div class="btns"><button data-d="n" style="color:var(--r)">✕</button><button data-d="q" style="color:var(--b)">＋</button><button data-d="w" style="color:var(--g)">✓</button></div><div class="hint">→ watched · ← didn't watch · ↓ want to watch · ${Object.keys(M).length} titles loaded</div>`;
   const el=$('#top'),st_=el.querySelectorAll('.stamp');let sx,sy,dx=0,dy=0,drag=false;
   const fly=v=>{const X=v==='w'?1:v==='n'?-1:0;el.style.transition='transform .28s,opacity .28s';el.style.transform=`translate(${X*600}px,${v==='q'?700:dy}px) rotate(${X*30}deg)`;el.style.opacity=0;setTimeout(()=>{decide(a,v);render()},230)};
   el.onpointerdown=e=>{if(e.target.closest('button,select'))return;drag=true;sx=e.clientX;sy=e.clientY;el.style.transition='none';el.setPointerCapture(e.pointerId)};
@@ -216,6 +220,10 @@ function migrateSeasons(){let ch=false;
   if(ch)save()}
 document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closest('[data-sea]');if(t){const x=M[t.dataset.sea];if(x){x.si=+t.value;render()}}});
 const st24=document.createElement('style');st24.textContent='.sea{margin-top:8px;max-width:100%;font-size:12px;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:6px 8px}.info .sea{display:block;width:100%;background:var(--card);color:var(--fg);border:1px solid var(--line)}.poster select.sea{position:relative;z-index:2}';document.head.appendChild(st24);
+function progress(){const tot={M:0,T:0,A:0},dn={M:0,T:0,A:0};for(const id in M){const x=M[id];tot[x.k]++;if(S.s[id])dn[x.k]++}
+  const T=tot.M+tot.T+tot.A,D=dn.M+dn.T+dn.A,f=n=>n.toLocaleString();
+  return`<div class="prog"><div class="bar"><i style="width:${T?Math.max(1,Math.round(D/T*100)):0}%"></i></div><div class="pt"><b>${f(D)}</b> of ${f(T)} swiped · <b>${f(T-D)}</b> left</div><div class="pk">🎬 Movies ${f(dn.M)}/${f(tot.M)} · 📺 TV ${f(dn.T)}/${f(tot.T)} · ⛩ Anime ${f(dn.A)}/${f(tot.A)}</div></div>`}
+const st25=document.createElement('style');st25.textContent='.prog{margin:0 0 10px}.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}.pt{font-size:13px;margin-top:6px}.pk{font-size:12px;color:var(--mut);margin-top:2px}.deck{height:min(58vh,520px)}';document.head.appendChild(st25);
 function toggleFav(id){S.fav=S.fav||{};S.fav[id]=S.fav[id]?null:1;save();render()}
 function setStatus(id,v){if(v==='x'){delete S.s[id];S.q=S.q.filter(i=>i!==id);if(S.fav)S.fav[id]=null}else{S.s[id]=v;S.q=S.q.filter(i=>i!==id);if(v==='q')S.q.push(id)}save();render()}
 const mn=document.createElement('div');mn.className='modal';mn.id='menu';mn.hidden=true;document.body.appendChild(mn);
@@ -236,10 +244,8 @@ function renderLists(){const items=listIds(tab).filter(i=>{const x=get(i);return
   bindDrag();items.slice(0,15).forEach(i=>ensureMeta(shown(get(i))))}
 
 function renderSet(){const fs='showSaveFilePicker'in window;
-  main.innerHTML=syncBox()+backupBox()+shareBox()+`<div class="box"><b>Backup file (optional, desktop Chrome/Edge)</b><br>Optional extra copy of your lists in a file on this computer (not needed when sync is on). <button id="b6">Forget linked file</button><br><br>
-  ${fs?`<button id="b1">💾 Create save file</button> <button id="b2">📂 Open existing save file</button><br><small>Once linked, every swipe auto-saves to that file and the app finds it again by itself next time. Chrome may ask you to click Continue once; if it offers “Allow on every visit”, choose that.</small>`:`<button id="b3">⬇ Export lists</button> <button id="b4">⬆ Import lists</button><br><small>This browser can't auto-save to a file; use Chrome or Edge for that.</small>`}</div>
-  <div class="box"><b>Movies & TV with real posters (TMDB)</b><br>Paste a free TMDB API key (themoviedb.org → Settings → API) to load up to ~10,000 popular and top-rated movies and shows with posters.<br><br><input id="key" placeholder="TMDB API key (v3)" value="${S.key||''}" style="width:100%"><br><br><button id="b5">Load titles</button></div>
-  <div class="box">Everything is shown most-famous-first (anime by AniList popularity, movies and shows by TMDB vote count). Anime (${ANIME.length} titles) is built in, with posters from MyAnimeList; its badge shows the MAL average, not IMDb. English titles are looked up from Jikan as you browse and remembered in your save file.</div>`;
+  main.innerHTML=syncBox()+shareBox()+backupBox()+`${SHARED_KEY?'':`<div class="box"><b>Movies & TV with real posters (TMDB)</b><br>Paste a free TMDB API key (themoviedb.org → Settings → API) to load up to ~10,000 popular and top-rated movies and shows with posters.<br><br><input id="key" placeholder="TMDB API key (v3)" value="${S.key||''}" style="width:100%"><br><br><button id="b5">Load titles</button></div>`}
+  <div class="box">Everything is shown most-famous-first (anime by AniList popularity, movies and shows by TMDB vote count). Anime (${ANIME.length} titles) is built in, with posters from MyAnimeList; its badge shows the MAL average, not IMDb. English titles are looked up as you browse and remembered on this device.<br><small>App ${VERSION} · catalogue ${CATALOG_VERSION}</small></div>`;
   const g=(i,f)=>{const e=$('#'+i);if(e)e.onclick=f};bindSync(g);g('b1',()=>linkFile(0));g('b2',()=>linkFile(1));g('b3',exportF);g('b4',importF);
   g('b5',()=>{S.key=$('#key').value.trim();save();loadTMDB(125);view='swipe';render()})}
 function render(){chips();banner();for(const[k,i]of[['swipe','n-swipe'],['lists','n-lists'],['set','n-set']])$('#'+i).className=view===k?'on':'';$('#filters').style.display=view==='set'?'none':'';sqEl.style.display=view==='lists'?'':'none';
@@ -247,4 +253,4 @@ function render(){chips();banner();for(const[k,i]of[['swipe','n-swipe'],['lists'
 $('#n-swipe').onclick=()=>{view='swipe';render()};$('#n-lists').onclick=()=>{view='lists';render()};$('#n-set').onclick=()=>{view='set';render()};
 $('#undo').onclick=()=>{const id=S.h.pop();if(!id)return;delete S.s[id];S.q=S.q.filter(i=>i!==id);save();view='swipe';render()};
 addEventListener('keydown',e=>{if(view!=='swipe')return;const b={ArrowRight:'w',ArrowLeft:'n',ArrowDown:'q'}[e.key];if(b){const x=document.querySelector(`[data-d="${b}"]`);x&&x.click()}});
-loadCache();migrateSeasons();resort();render();autoOpen().then(sync,sync);loadPop();registerSW();
+loadCache();migrateSeasons();resort();if(KEY()&&!tmdbOnce){tmdbOnce=true;loadTMDB(125)}render();autoOpen().then(sync,sync);loadPop();registerSW();

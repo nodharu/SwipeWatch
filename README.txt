@@ -43,3 +43,24 @@ D) UPDATING WITHOUT REPLACING EVERYTHING
 E) MOVIES & TV POSTERS
   Add a free TMDB API key in the Data tab (themoviedb.org > Settings > API).
   It syncs to your other devices with your lists.
+
+F) SHARING WITH FRIENDS (version 2.5)
+  Two entry points come from the same files you upload:
+    index.html    YOUR app (has the Sync section)
+    friends.html  the FRIENDS app (no sync section)
+  Data tab > "Share link" sends friends.html's address. Each friend gets their
+  own empty lists, stored only on their own phone. Nobody can see anyone
+  else's lists. On Android: menu > Install app. iPhone: Share > Add to Home Screen.
+  Friends add their OWN free TMDB key (section E) for movie/TV posters.
+  Never give anyone your GitHub token or your TMDB key.
+  Updates (section D) reach friends automatically; remember to upload
+  app.js, catalog.js AND the two new files friends.html + friends.webmanifest
+  (plus sw.js) the first time.
+
+G) ONE TMDB KEY FOR EVERYONE (version 2.6)
+  config.js already contains the owner's TMDB key, so every copy of the app
+  (yours and your friends') loads movies and TV with it and no key box appears.
+  Just upload ALL files from this folder to the GitHub repo (Add file >
+  Upload files > drop everything > Commit). Do not edit anything.
+  The key is readable by anyone who opens config.js on the public repo; if it
+  is ever abused, regenerate it on themoviedb.org and replace it in config.js.
