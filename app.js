@@ -1,4 +1,4 @@
-const VERSION='2.19';
+const VERSION='2.20';
 const SHARED_KEY=(typeof SW_TMDB_KEY==='string'?SW_TMDB_KEY.trim():'');
 const KEY=()=>SHARED_KEY||S.key||'';
 const FRIENDS=!!window.SW_FRIENDS;
@@ -23,9 +23,9 @@ synLoad:'Loading synopsis…',synNone:'No synopsis available.',
 tmdbT:'Movies &amp; TV with real posters (TMDB)',tmdbP:'Paste a free TMDB API key (themoviedb.org → Settings → API) to load up to ~10,000 popular and top-rated movies and shows with posters.',tmdbPh:'TMDB API key (v3)',loadT:'Load titles',
 aboutP:'Everything is shown most-famous-first (anime by AniList popularity, movies and shows by TMDB vote count). Anime ({0} titles) is built in, with posters from MyAnimeList; its badge shows the MAL average, not IMDb. English titles are looked up as you browse and remembered on this device.',
 appVer:'App version',catVer:'Catalogue version',titlesLoaded:'Titles loaded',inYour:'In your lists',whatsNew:'What\'s new in {0}',edition:'Edition',ed_own:'Your app (with sync)',ed_fr:'Friends app',
-news:['Settings moved to the ⚙ button at the top','Light and dark mode','English, French and Arabic','Clearer message when sync is refused (403)','🎲 Pick tab (2.18): a random chooser for what to watch next'],
+news:['Bollywood: famous films and classics from 1980 to 2020 (genre “Bollywood”)','Movies and shows open instantly after the first load','Sort and filter your lists by rating, year, origin and date added','Long lists open faster','Settings, light/dark mode and 3 languages (2.19)'],
 sGen:'General',sData:'Data',sAbout:'About',appear:'Appearance',th_auto:'Auto',th_autoP:'follows your phone or PC',th_light:'Light',th_dark:'Dark',lang:'Language',back:'Back',
-pkTitle:'🎲 What should I watch next?',from:'From:',anyRating:'Any rating',anyYear:'Any year',e20:'2020s',e10:'2010s',e00:'2000s',e90:'1990s',before90:'Before 1990',shuffle:'🎲 Shuffle',pkHint:'Type and genre: use the ☰ filter button at the top.',pkNone:'Choose at least one list to pick from.',pkNoMatch:'Nothing matches these filters. Try a lower rating, another year or All genres.',pkEmpty:'This list is empty. Swipe left (didn\'t watch) or down (want to watch) on titles in 🎬 Swipe to fill it.',pkPos:'{0} of {1} · in {2} · swipe the poster or use ‹ ›',inLists:'your lists',prev:'Previous',next:'Next',rnd:'Random jump',top1:'✓ #1 in Want to watch',watchNext:'▶ Watch next',allN:'All {0} in random order',tapOne:'· tap one to look at it',more:'Show more ({0} left)',nowTop:'✓ {0} is now #1 in Want to watch'},
+pkTitle:'🎲 What should I watch next?',from:'From:',anyRating:'Any rating',anyYear:'Any year',e20:'2020s',e10:'2010s',e00:'2000s',e90:'1990s',before90:'Before 1990',shuffle:'🎲 Shuffle',pkHint:'Type and genre: use the ☰ filter button at the top.',pkNone:'Choose at least one list to pick from.',pkNoMatch:'Nothing matches these filters. Try a lower rating, another year or All genres.',pkEmpty:'This list is empty. Swipe left (didn\'t watch) or down (want to watch) on titles in 🎬 Swipe to fill it.',pkPos:'{0} of {1} · in {2} · swipe the poster or use ‹ ›',inLists:'your lists',prev:'Previous',next:'Next',rnd:'Random jump',top1:'✓ #1 in Want to watch',watchNext:'▶ Watch next',allN:'All {0} in random order',tapOne:'· tap one to look at it',more:'Show more ({0} left)',nowTop:'✓ {0} is now #1 in Want to watch',s_def:'Default order',s_def_q:'My priority',s_new:'Recently added',s_old:'Oldest added',s_rd:'Rating: high → low',s_ra:'Rating: low → high',s_yd:'Year: newest first',s_ya:'Year: oldest first',s_az:'Title A → Z',s_fam:'Most famous',o_all:'Any origin',o_en:'Hollywood & English',o_hi:'Bollywood (Hindi)',o_ja:'Japanese & anime',o_ko:'Korean',o_fr:'French',o_ot:'Other countries',lReset:'Reset sort & filters',sortHint:'Sorted list · choose “My priority” to drag and reorder'},
 fr:{swipe:'Swiper',lists:'Listes',pick:'Choisir',settings:'Paramètres',undo:'Annuler',filters:'Filtres',
 saving:'enregistrement…',savedDev:'enregistré sur cet appareil',syncing:'⟳ synchronisation…',synced:'☁ synchronisé à {0}',syncRej:'⚠ jeton de synchro refusé',sync403:'⚠ synchro refusée (403) : le jeton doit avoir la permission « gist »',syncFail:'⚠ échec de la synchro ({0})',offline:'hors ligne',
 loadingN:'chargement… {0} titres',nTitles:'{0} titres',tmdbBad:'clé TMDB invalide',anilist:'⚠ AniList injoignable (titres anglais/résumés)',
@@ -42,9 +42,9 @@ synLoad:'Chargement du résumé…',synNone:'Aucun résumé disponible.',
 tmdbT:'Films et séries avec de vraies affiches (TMDB)',tmdbP:'Collez une clé API TMDB gratuite (themoviedb.org → Settings → API) pour charger jusqu’à ~10 000 films et séries populaires et les mieux notés, avec affiches.',tmdbPh:'Clé API TMDB (v3)',loadT:'Charger les titres',
 aboutP:'Tout est affiché du plus connu au moins connu (animés selon la popularité AniList, films et séries selon le nombre de votes TMDB). Les animés ({0} titres) sont intégrés, avec les affiches de MyAnimeList ; leur badge affiche la moyenne MAL, pas IMDb. Les titres anglais sont récupérés pendant la navigation et mémorisés sur cet appareil.',
 appVer:'Version de l’appli',catVer:'Version du catalogue',titlesLoaded:'Titres chargés',inYour:'Dans vos listes',whatsNew:'Nouveautés de la {0}',edition:'Édition',ed_own:'Votre appli (avec synchro)',ed_fr:'Appli des amis',
-news:['Les paramètres sont maintenant sous le bouton ⚙ en haut','Mode clair et mode sombre','Anglais, français et arabe','Message plus clair quand la synchro est refusée (403)','Onglet 🎲 Choisir (2.18) : un tirage au sort pour savoir quoi regarder'],
+news:['Bollywood : films célèbres et classiques de 1980 à 2020 (genre « Bollywood »)','Les films et séries s’ouvrent instantanément après le premier chargement','Triez et filtrez vos listes par note, année, origine et date d’ajout','Les longues listes s’ouvrent plus vite','Paramètres, mode clair/sombre et 3 langues (2.19)'],
 sGen:'Général',sData:'Données',sAbout:'À propos',appear:'Apparence',th_auto:'Auto',th_autoP:'suit votre téléphone ou PC',th_light:'Clair',th_dark:'Sombre',lang:'Langue',back:'Retour',
-pkTitle:'🎲 Que regarder ensuite ?',from:'Depuis :',anyRating:'Toute note',anyYear:'Toute année',e20:'Années 2020',e10:'Années 2010',e00:'Années 2000',e90:'Années 1990',before90:'Avant 1990',shuffle:'🎲 Mélanger',pkHint:'Type et genre : utilisez le bouton de filtre ☰ en haut.',pkNone:'Choisissez au moins une liste.',pkNoMatch:'Rien ne correspond à ces filtres. Essayez une note plus basse, une autre période ou Tous les genres.',pkEmpty:'Cette liste est vide. Swipez à gauche (pas vu) ou vers le bas (à voir) des titres dans 🎬 Swiper pour la remplir.',pkPos:'{0} sur {1} · dans {2} · swipez l’affiche ou utilisez ‹ ›',inLists:'vos listes',prev:'Précédent',next:'Suivant',rnd:'Saut aléatoire',top1:'✓ N°1 de À voir',watchNext:'▶ À regarder ensuite',allN:'Les {0} dans un ordre aléatoire',tapOne:'· touchez-en un pour le voir',more:'Afficher plus ({0} restants)',nowTop:'✓ {0} est maintenant n°1 de À voir'},
+pkTitle:'🎲 Que regarder ensuite ?',from:'Depuis :',anyRating:'Toute note',anyYear:'Toute année',e20:'Années 2020',e10:'Années 2010',e00:'Années 2000',e90:'Années 1990',before90:'Avant 1990',shuffle:'🎲 Mélanger',pkHint:'Type et genre : utilisez le bouton de filtre ☰ en haut.',pkNone:'Choisissez au moins une liste.',pkNoMatch:'Rien ne correspond à ces filtres. Essayez une note plus basse, une autre période ou Tous les genres.',pkEmpty:'Cette liste est vide. Swipez à gauche (pas vu) ou vers le bas (à voir) des titres dans 🎬 Swiper pour la remplir.',pkPos:'{0} sur {1} · dans {2} · swipez l’affiche ou utilisez ‹ ›',inLists:'vos listes',prev:'Précédent',next:'Suivant',rnd:'Saut aléatoire',top1:'✓ N°1 de À voir',watchNext:'▶ À regarder ensuite',allN:'Les {0} dans un ordre aléatoire',tapOne:'· touchez-en un pour le voir',more:'Afficher plus ({0} restants)',nowTop:'✓ {0} est maintenant n°1 de À voir',s_def:'Ordre par défaut',s_def_q:'Ma priorité',s_new:'Ajoutés récemment',s_old:'Ajoutés en premier',s_rd:'Note : haute → basse',s_ra:'Note : basse → haute',s_yd:'Année : récents d’abord',s_ya:'Année : anciens d’abord',s_az:'Titre A → Z',s_fam:'Les plus connus',o_all:'Toute origine',o_en:'Hollywood & anglais',o_hi:'Bollywood (hindi)',o_ja:'Japonais & animés',o_ko:'Coréen',o_fr:'Français',o_ot:'Autres pays',lReset:'Réinitialiser tri & filtres',sortHint:'Liste triée · choisissez « Ma priorité » pour glisser et réordonner'},
 ar:{swipe:'سحب',lists:'القوائم',pick:'اختيار',settings:'الإعدادات',undo:'تراجع',filters:'الفلاتر',
 saving:'جارٍ الحفظ…',savedDev:'محفوظ على هذا الجهاز',syncing:'⟳ جارٍ المزامنة…',synced:'☁ تمت المزامنة {0}',syncRej:'⚠ رمز المزامنة مرفوض',sync403:'⚠ المزامنة مرفوضة (403): يجب أن يملك الرمز صلاحية "gist"',syncFail:'⚠ فشلت المزامنة ({0})',offline:'غير متصل',
 loadingN:'جارٍ التحميل… {0} عنوان',nTitles:'{0} عنوان',tmdbBad:'مفتاح TMDB غير صالح',anilist:'⚠ تعذّر الوصول إلى AniList (العناوين الإنجليزية والملخصات)',
@@ -61,9 +61,9 @@ synLoad:'جارٍ تحميل الملخص…',synNone:'لا يوجد ملخص.',
 tmdbT:'أفلام ومسلسلات بملصقات حقيقية (TMDB)',tmdbP:'الصق مفتاح TMDB API مجانيًا (themoviedb.org ← Settings ← API) لتحميل ما يصل إلى ~10,000 فيلم ومسلسل شائع وعالي التقييم مع الملصقات.',tmdbPh:'مفتاح TMDB API ‏(v3)',loadT:'تحميل العناوين',
 aboutP:'يُعرض كل شيء حسب الشهرة أولًا (الأنمي حسب شعبيته على AniList، والأفلام والمسلسلات حسب عدد التصويتات على TMDB). الأنمي ({0} عنوانًا) مدمج مع ملصقات من MyAnimeList، وشارته تعرض متوسط تقييم MAL وليس IMDb. يتم جلب العناوين الإنجليزية أثناء التصفح وحفظها على هذا الجهاز.',
 appVer:'إصدار التطبيق',catVer:'إصدار الكتالوج',titlesLoaded:'العناوين المحمّلة',inYour:'في قوائمك',whatsNew:'الجديد في {0}',edition:'النسخة',ed_own:'تطبيقك (مع المزامنة)',ed_fr:'تطبيق الأصدقاء',
-news:['انتقلت الإعدادات إلى زر ⚙ في الأعلى','الوضع الفاتح والوضع الداكن','الإنجليزية والفرنسية والعربية','رسالة أوضح عند رفض المزامنة (403)','تبويب 🎲 اختيار (2.18): اختيار عشوائي لما تشاهده بعد ذلك'],
+news:['بوليوود: أفلام مشهورة وكلاسيكيات من 1980 إلى 2020 (تصنيف "Bollywood")','الأفلام والمسلسلات تفتح فورًا بعد أول تحميل','رتّب قوائمك وصفّها حسب التقييم والسنة والأصل وتاريخ الإضافة','القوائم الطويلة تفتح أسرع','الإعدادات والوضع الفاتح/الداكن و3 لغات (2.19)'],
 sGen:'عام',sData:'البيانات',sAbout:'حول',appear:'المظهر',th_auto:'تلقائي',th_autoP:'يتبع هاتفك أو الكمبيوتر',th_light:'فاتح',th_dark:'داكن',lang:'اللغة',back:'رجوع',
-pkTitle:'🎲 ماذا أشاهد بعد ذلك؟',from:'من:',anyRating:'أي تقييم',anyYear:'أي سنة',e20:'2020–2029',e10:'2010–2019',e00:'2000–2009',e90:'1990–1999',before90:'قبل 1990',shuffle:'🎲 خلط',pkHint:'النوع والتصنيف: استخدم زر الفلتر ☰ في الأعلى.',pkNone:'اختر قائمة واحدة على الأقل.',pkNoMatch:'لا شيء يطابق هذه الفلاتر. جرّب تقييمًا أقل أو فترة أخرى أو كل التصنيفات.',pkEmpty:'هذه القائمة فارغة. اسحب يسارًا (لم أشاهده) أو للأسفل (أريد مشاهدته) على العناوين في 🎬 سحب لملئها.',pkPos:'{0} من {1} · في {2} · اسحب الملصق أو استخدم ‹ ›',inLists:'قوائمك',prev:'السابق',next:'التالي',rnd:'قفزة عشوائية',top1:'✓ الأول في أريد مشاهدته',watchNext:'▶ شاهده التالي',allN:'الكل ({0}) بترتيب عشوائي',tapOne:'· المس عنوانًا لعرضه',more:'عرض المزيد (بقي {0})',nowTop:'✓ أصبح {0} الأول في أريد مشاهدته'}};
+pkTitle:'🎲 ماذا أشاهد بعد ذلك؟',from:'من:',anyRating:'أي تقييم',anyYear:'أي سنة',e20:'2020–2029',e10:'2010–2019',e00:'2000–2009',e90:'1990–1999',before90:'قبل 1990',shuffle:'🎲 خلط',pkHint:'النوع والتصنيف: استخدم زر الفلتر ☰ في الأعلى.',pkNone:'اختر قائمة واحدة على الأقل.',pkNoMatch:'لا شيء يطابق هذه الفلاتر. جرّب تقييمًا أقل أو فترة أخرى أو كل التصنيفات.',pkEmpty:'هذه القائمة فارغة. اسحب يسارًا (لم أشاهده) أو للأسفل (أريد مشاهدته) على العناوين في 🎬 سحب لملئها.',pkPos:'{0} من {1} · في {2} · اسحب الملصق أو استخدم ‹ ›',inLists:'قوائمك',prev:'السابق',next:'التالي',rnd:'قفزة عشوائية',top1:'✓ الأول في أريد مشاهدته',watchNext:'▶ شاهده التالي',allN:'الكل ({0}) بترتيب عشوائي',tapOne:'· المس عنوانًا لعرضه',more:'عرض المزيد (بقي {0})',nowTop:'✓ أصبح {0} الأول في أريد مشاهدته',s_def:'الترتيب الافتراضي',s_def_q:'أولويتي',s_new:'الأحدث إضافةً',s_old:'الأقدم إضافةً',s_rd:'التقييم: الأعلى أولًا',s_ra:'التقييم: الأدنى أولًا',s_yd:'السنة: الأحدث أولًا',s_ya:'السنة: الأقدم أولًا',s_az:'العنوان (A ← Z)',s_fam:'الأشهر',o_all:'أي أصل',o_en:'هوليوود والإنجليزية',o_hi:'بوليوود (هندي)',o_ja:'ياباني وأنمي',o_ko:'كوري',o_fr:'فرنسي',o_ot:'دول أخرى',lReset:'إعادة ضبط الترتيب والفلاتر',sortHint:'قائمة مرتبة · اختر "أولويتي" للسحب وإعادة الترتيب'}};
 const T=(k,...a)=>{const d=I18N[UI.lang]||I18N.en;let s=d[k];if(s==null)s=I18N.en[k];if(s==null)return k;return typeof s==='string'?s.replace(/\{(\d)\}/g,(m,i)=>a[i]):s};
 const RTL=()=>UI.lang==='ar';
 
@@ -187,18 +187,37 @@ function loadCache(){try{const v=localStorage.getItem('swipewatch');if(v)adopt(J
 async function clearH(){try{(await idb()).transaction('h','readwrite').objectStore('h').delete('file')}catch(e){}fh=null;pending=null;st();render()}
 document.addEventListener('click',e=>{if(e.target.id==='bf'||e.target.id==='b6')clearH()});
 function registerSW(){if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})}
-/* ---- TMDB (movies + TV with real posters) ---- */
+/* ---- TMDB (movies + TV with real posters), cached on the device (2.20) ---- */
 let GM={},busy=false;
 async function tm(path,p){const r=await fetch(`https://api.themoviedb.org/3/${path}${path.includes('?')?'&':'?'}api_key=${KEY()}&page=${p||1}`);if(!r.ok)throw 0;return r.json()}
+const CATV=2,CAT_DAYS=4,CF=['id','t','t2','syn','vc','y','k','g','r','rs','ol','img','th'];
+const cdb=()=>new Promise((res,rej)=>{const r=indexedDB.open('swipewatch-cat',1);r.onupgradeneeded=()=>r.result.createObjectStore('c');r.onsuccess=()=>res(r.result);r.onerror=rej});
+async function catGet(){try{const d=await cdb();return await new Promise(res=>{const q=d.transaction('c').objectStore('c').get('tmdb');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}}
+async function catPut(v){try{(await cdb()).transaction('c','readwrite').objectStore('c').put(v,'tmdb')}catch(e){}}
+function tmItem(x,k){const nm=x.title||x.name,on=x.original_title||x.original_name||nm,ol=x.original_language||'en',fo=ol!=='en'&&ol!=='hi',y=((x.release_date||x.first_air_date)||'').slice(0,4);
+  const o={id:'t'+k[0]+x.id,t:fo?on:nm,t2:on!==nm?(fo?nm:on):'',syn:x.overview||'',vc:x.vote_count,y,k:k==='movie'?'M':'T',g:(x.genre_ids||[]).map(i=>GM[i]).filter(Boolean),r:Math.round(x.vote_average*10)/10,rs:'TMDB',ol,img:'https://image.tmdb.org/t/p/w780'+x.poster_path,th:'https://image.tmdb.org/t/p/w342'+x.poster_path};
+  if(ol==='hi'&&o.k==='M')o.g.unshift('Bollywood');return o}
+function addTM(x,k){if(!x.poster_path||!x.vote_count)return 0;const id='t'+k[0]+x.id,o=M[id];
+  if(o){o.vc=x.vote_count;o.r=Math.round(x.vote_average*10)/10;return 1}
+  const nm=x.title||x.name;if(DK.has(nm.toLowerCase()+((x.release_date||x.first_air_date)||'').slice(0,4)))return 0;M[id]=tmItem(x,k);return 2}
+/* Bollywood: the most-voted Hindi films of each decade, 1980–2020 */
+const BOLLY=[[1980,1989,20,20],[1990,1999,25,40],[2000,2009,30,150],[2010,2020,35,250]];
+async function loadBolly(){for(const[a,b,cnt,vmin]of BOLLY){let got=0;
+  for(let p=1;p<=2&&got<cnt;p++){let r;try{r=await tm(`discover/movie?with_original_language=hi&primary_release_date.gte=${a}-01-01&primary_release_date.lte=${b}-12-31&sort_by=vote_count.desc&vote_count.gte=${vmin}&include_adult=false`,p)}catch(e){break}
+    for(const x of r.results||[]){if(got>=cnt)break;if(addTM(x,'movie'))got++}if(!r.results||r.results.length<20)break}}}
 async function loadTMDB(pages){if(!KEY()||busy)return;busy=true;
-  try{for(const k of['movie','tv']){(await tm(`genre/${k}/list`)).genres.forEach(g=>GM[g.id]=g.name)}}catch(e){busy=false;$('#st').textContent=T('tmdbBad');return}
-  let n=0;const jobs=[];for(const k of['movie','tv'])for(const l of['top_rated','popular'])for(let p=1;p<=pages;p++)jobs.push([k,l,p]);
-  while(jobs.length){const batch=jobs.splice(0,8);
-    await Promise.all(batch.map(async([k,l,p])=>{try{(await tm(`${k}/${l}`,p)).results.forEach(x=>{const id='t'+k[0]+x.id;if(M[id]||!x.poster_path||!x.vote_count)return;const fo=x.original_language&&x.original_language!=='en',nm=x.title||x.name,on=x.original_title||x.original_name;if(DK.has(nm.toLowerCase()+((x.release_date||x.first_air_date)||'').slice(0,4)))return;
-      M[id]={id,t:fo?on:nm,t2:fo&&on!==nm?nm:'',syn:x.overview||'',vc:x.vote_count,y:((x.release_date||x.first_air_date)||'').slice(0,4),k:k==='movie'?'M':'T',g:(x.genre_ids||[]).map(i=>GM[i]).filter(Boolean),r:Math.round(x.vote_average*10)/10,rs:'TMDB',img:'https://image.tmdb.org/t/p/w780'+x.poster_path,th:'https://image.tmdb.org/t/p/w342'+x.poster_path};
-      n++})}catch(e){}}));
-    $('#st').textContent=T('loadingN',n);resort()}
-  busy=false;$('#st').textContent=T('nTitles',Object.keys(M).length);render()}
+  const c=await catGet();let had=false,fresh=false;
+  if(c&&c.v===CATV&&c.items&&c.items.length){Object.assign(GM,c.GM||{});for(const x of c.items)if(!M[x.id])M[x.id]=x;had=true;fresh=Date.now()-c.ts<CAT_DAYS*864e5;
+    resort();$('#st').textContent=T('nTitles',Object.keys(M).length);render()}
+  if(fresh){busy=false;return}
+  try{for(const k of['movie','tv']){(await tm(`genre/${k}/list`)).genres.forEach(g=>GM[g.id]=g.name)}}catch(e){busy=false;if(!had)$('#st').textContent=T('tmdbBad');return}
+  await loadBolly();resort();
+  let n=0,fails=0;const jobs=[];for(let p=1;p<=pages;p++)for(const k of['movie','tv'])for(const l of['popular','top_rated'])jobs.push([k,l,p]);const total=jobs.length;
+  while(jobs.length){const batch=jobs.splice(0,12);
+    await Promise.all(batch.map(async([k,l,p])=>{try{(await tm(`${k}/${l}`,p)).results.forEach(x=>{if(addTM(x,k)===2)n++})}catch(e){fails++}}));
+    if(!had)$('#st').textContent=T('loadingN',Object.keys(M).length);resort()}
+  if(fails<total/2)catPut({v:CATV,ts:Date.now(),GM,items:Object.values(M).filter(x=>x.id[0]==='t').map(x=>{const o={};CF.forEach(f=>{if(x[f]!==undefined)o[f]=x[f]});return o})});
+  busy=false;$('#st').textContent=T('nTitles',Object.keys(M).length);if(!had||n)render()}
 function boot(){for(const id in S.en)if(M[id])M[id].t2=S.en[id];for(const id in S.meta){const o=M[id]||SE[id];if(o){o.t2=S.meta[id].e;o.syn=S.meta[id].d}}resort();loadPop();if(KEY()){tmdbOnce=true;loadTMDB(125)}}
 /* ---- Synopsis + English names (anime) via AniList ---- */
 let mdl=null;const MQ=[];let mr=0;
@@ -251,7 +270,7 @@ function bindDrag(){document.querySelectorAll('[data-hd]').forEach(h=>h.onpointe
 /* ---- fame ordering: most famous first, types interleaved ---- */
 const KO={M:0,T:1,A:2};
 const popR=x=>{const r=(x.seasons||[x]).map(z=>z.mal&&S.pr?S.pr[z.mal]:null).filter(v=>v!=null);return r.length?Math.min(...r):null};
-const sc=x=>x.k==='A'?(popR(x)!=null?1e6-popR(x):x.f||0):(x.vc||0);
+const sc=x=>x.k==='A'?(popR(x)!=null?1e6-popR(x):x.f||0):(x.vc||0)*(x.ol==='hi'&&x.k==='M'?3:1);
 function resort(){const by={},rk={};for(const id in M){const x=M[id];(by[x.k]=by[x.k]||[]).push(x)}
   for(const k in by){by[k].sort((a,b)=>sc(b)-sc(a));by[k].forEach((x,i)=>rk[x.id]=i+(x.id[0]==='b'?1e5:0))}
   order=Object.keys(M).sort((a,b)=>rk[a]-rk[b]||KO[M[a].k]-KO[M[b].k])}
@@ -275,7 +294,7 @@ const TABN={};
 const matchQ=x=>!sq.trim()||[x.t,x.t2,x.y,...(x.seasons||[]).map(z=>z.t)].join(' ').toLowerCase().includes(sq.trim().toLowerCase());
 function listIds(k){return k==='q'?S.q.filter(i=>S.s[i]==='q'):k==='f'?Object.keys(S.fav||{}).filter(i=>S.fav[i]):Object.keys(S.s).filter(i=>S.s[i]===k)}
 function chips(){const f=[['all',T('all')],['M',T('movies')],['T',T('tv')],['A',T('anime')]];let c=null;
-  if(view==='lists'){c={all:0,M:0,T:0,A:0};listIds(tab).map(get).filter(x=>x&&(fg==='all'||x.g.includes(fg))&&matchQ(x)).forEach(x=>{c.all++;c[x.k]++})}
+  if(view==='lists'){c={all:0,M:0,T:0,A:0};listIds(tab).map(get).filter(x=>x&&(fg==='all'||x.g.includes(fg))&&matchQ(x)&&lsOk(x)).forEach(x=>{c.all++;c[x.k]++})}
   else if(view==='pick'){c={all:0,M:0,T:0,A:0};pkPool(true).map(get).forEach(x=>{c.all++;c[x.k]++})}
   $('#filters').innerHTML=f.map(([k,l])=>`<button class="${ft===k?'on':''}" data-t="${k}">${l}${c?` (${c[k]})`:''}</button>`).join('')+`<select id="gsel"><option value="all">${T('allGenres')}</option>${GEN().map(g=>`<option ${fg===g?'selected':''}>${g}</option>`).join('')}</select>`;
   $('#gsel').onchange=e=>{fg=e.target.value;render()};document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{ft=b.dataset.t;render()});
@@ -321,16 +340,38 @@ function openMenu(id){const x=get(id),cur=S.s[id],fv=S.fav&&S.fav[id];const b=(k
   mn.hidden=false;mn.onclick=e=>{if(e.target===mn||e.target.id==='mnx'){mn.hidden=true;return}const a=e.target.closest('[data-act]');if(!a)return;const k=a.dataset.act;mn.hidden=true;
     if(k==='f')toggleFav(id);else if(k==='syn')showSyn(id);else setStatus(id,k)}}
 addEventListener('keydown',e=>{if(e.key==='Escape')mn.hidden=true});
-function renderLists(){const items=listIds(tab).filter(i=>{const x=get(i);return pass(x)&&matchQ(x)});
-  main.innerHTML=`<div class="tabs">${Object.keys(TABN).map(k=>`<button class="${tab===k?'on':''}" data-tab="${k}">${TABN[k]} (${listIds(k).length})</button>`).join('')}</div>`+(tab==='q'&&items.length?`<div class="hint" style="margin:0 0 8px">${T('dragHint')}</div>`:'')+(items.length?items.map((id,n)=>{const x=get(id),fv=S.fav&&S.fav[id],v=shown(x);
-   const a=(tab==='q'?`<button data-m="-1" data-id="${id}">▲</button><button data-m="1" data-id="${id}">▼</button><button data-m="top" data-id="${id}">⤒</button>`:'')+`<button data-fav="${id}" title="${T('favT')}" class="${fv?'fv':''}">${fv?'❤':'♡'}</button><button data-menu="${id}" title="${T('moveT')}">⋯</button>`;
+/* ---- Lists: sort + filters + paging (2.20) ---- */
+const LS={sort:'def',min:0,era:'all',org:'all',more:60};
+try{const o=JSON.parse(localStorage.getItem('swipewatch-lists')||'{}');['sort','era','org'].forEach(k=>{if(o[k])LS[k]=o[k]});if(o.min!=null)LS.min=+o.min}catch(e){}
+const lsSave=()=>{try{localStorage.setItem('swipewatch-lists',JSON.stringify({sort:LS.sort,min:LS.min,era:LS.era,org:LS.org}))}catch(e){}};
+const ORG=x=>{const o=x.k==='A'?'ja':(x.ol||'en');return['en','hi','ja','ko','fr'].includes(o)?o:'ot'};
+const eraIn=(y,e)=>{y=parseInt(y)||0;if(e==='all')return true;if(e==='old')return y>0&&y<1990;return y>=+e&&y<+e+10};
+const lsOk=x=>x&&(+x.r||0)>=LS.min&&eraIn(x.y,LS.era)&&(LS.org==='all'||ORG(x)===LS.org);
+const lsActive=()=>LS.sort!=='def'||LS.min>0||LS.era!=='all'||LS.org!=='all';
+function lsSort(ids){if(LS.sort==='def')return ids;const g=id=>get(id)||{},ts=id=>(S.ts&&S.ts[id])||0,yr=id=>parseInt(g(id).y)||0,rt=id=>+g(id).r||0;
+  const f={new:(a,b)=>ts(b)-ts(a),old:(a,b)=>ts(a)-ts(b),rd:(a,b)=>rt(b)-rt(a),ra:(a,b)=>rt(a)-rt(b),yd:(a,b)=>yr(b)-yr(a),ya:(a,b)=>yr(a)-yr(b),
+    az:(a,b)=>String(g(a).t||'').localeCompare(String(g(b).t||''),UI.lang),fam:(a,b)=>sc(g(b))-sc(g(a))}[LS.sort];
+  return f?[...ids].sort(f):ids}
+function lsBar(){const o=(id,v,cur,l)=>`<option value="${v}"${String(cur)===String(v)?' selected':''}>${l}</option>`;
+  const so=[['def',tab==='q'?T('s_def_q'):T('s_def')],['new',T('s_new')],['old',T('s_old')],['rd',T('s_rd')],['ra',T('s_ra')],['yd',T('s_yd')],['ya',T('s_ya')],['az',T('s_az')],['fam',T('s_fam')]];
+  const og=[['all',T('o_all')],['en',T('o_en')],['hi',T('o_hi')],['ja',T('o_ja')],['ko',T('o_ko')],['fr',T('o_fr')],['ot',T('o_ot')]];
+  return`<div class="lsb"><label class="lsl">⇅<select id="lsort">${so.map(([v,l])=>o(0,v,LS.sort,l)).join('')}</select></label><label class="lsl">★<select id="lmin">${[0,6,7,7.5,8].map(v=>o(0,v,LS.min,v?v+'+':T('anyRating'))).join('')}</select></label><label class="lsl">📅<select id="lera">${ERAS().map(([v,l])=>o(0,v,LS.era,l)).join('')}</select></label><label class="lsl">🌍<select id="lorg">${og.map(([v,l])=>o(0,v,LS.org,l)).join('')}</select></label>${lsActive()?`<button id="lrst">✕ ${T('lReset')}</button>`:''}</div>`}
+function lsBind(){const ch=(id,k,num)=>{const e=$('#'+id);if(e)e.onchange=()=>{LS[k]=num?+e.value:e.value;LS.more=60;lsSave();render()}};
+  ch('lsort','sort');ch('lmin','min',1);ch('lera','era');ch('lorg','org');
+  const r=$('#lrst');if(r)r.onclick=()=>{LS.sort='def';LS.min=0;LS.era='all';LS.org='all';LS.more=60;lsSave();render()};
+  const m=$('#lmore');if(m){m.onclick=()=>{LS.more+=60;const y=scrollY;render();scrollTo(0,y)};
+    if('IntersectionObserver'in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();m.click()}},{rootMargin:'600px'});io.observe(m)}}}
+const st220=document.createElement('style');st220.textContent='.lsb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 10px}.lsl{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 0 0 10px;font-size:14px;min-width:0}.lsl select{flex:1;min-width:0;border:0;background:transparent;color:var(--fg);padding:10px 8px 10px 0;font-size:13.5px}.lsb button{grid-column:1/-1;padding:8px;border-radius:12px;font-size:13px}.lsh{font-size:12px;color:var(--mut);margin:0 2px 8px}@media(min-width:700px){.lsb{grid-template-columns:repeat(4,minmax(0,1fr))}}';document.head.appendChild(st220);
+function renderLists(){const all=lsSort(listIds(tab).filter(i=>{const x=get(i);return pass(x)&&matchQ(x)&&lsOk(x)})),dr=tab==='q'&&LS.sort==='def',items=all.slice(0,LS.more);
+  main.innerHTML=`<div class="tabs">${Object.keys(TABN).map(k=>`<button class="${tab===k?'on':''}" data-tab="${k}">${TABN[k]} (${listIds(k).length})</button>`).join('')}</div>`+lsBar()+(dr&&items.length?`<div class="hint" style="margin:0 0 8px">${T('dragHint')}</div>`:tab==='q'&&items.length?`<div class="lsh">${T('sortHint')}</div>`:'')+(items.length?items.map((id,n)=>{const x=get(id),fv=S.fav&&S.fav[id],v=shown(x);
+   const a=(dr?`<button data-m="-1" data-id="${id}">▲</button><button data-m="1" data-id="${id}">▼</button><button data-m="top" data-id="${id}">⤒</button>`:'')+`<button data-fav="${id}" title="${T('favT')}" class="${fv?'fv':''}">${fv?'❤':'♡'}</button><button data-menu="${id}" title="${T('moveT')}">⋯</button>`;
    const sl=tab==='f'?` · ${S.s[id]?TABN[S.s[id]]:T('notInList')}`:'';
-   return`<div class="row">${tab==='q'?`<div class="rank hd" data-hd="${id}">≡<br>${n+1}</div>`:''}<div class="th${tab==='q'?' hd':''}"${tab==='q'?` data-hd="${id}"`:''} style="background:${bg(x.t)}">${img(v,1)}</div><div class="info"><b>${v.t}</b><em class="t2" data-en="${v.id}">${v.t2||''}</em><span>${TK[x.k]}${x.seasons?' · '+T('seas',x.seasons.length):''} · ${v.y}${sl} · <span class="rt">★ ${v.r.toFixed(1)}</span> ${v.rs}<br>${x.g.join(', ')}</span>${seaSel(x)}</div><div class="act">${a}</div></div>`}).join(''):`<div class="empty">${sq.trim()?T('noMatch'):T('nothing')}</div>`);
-  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
+   return`<div class="row">${dr?`<div class="rank hd" data-hd="${id}">≡<br>${n+1}</div>`:''}<div class="th${dr?' hd':''}"${dr?` data-hd="${id}"`:''} style="background:${bg(x.t)}">${img(v,1)}</div><div class="info"><b>${v.t}</b><em class="t2" data-en="${v.id}">${v.t2||''}</em><span>${TK[x.k]}${x.seasons?' · '+T('seas',x.seasons.length):''} · ${v.y}${sl} · <span class="rt">★ ${v.r.toFixed(1)}</span> ${v.rs}<br>${x.g.join(', ')}</span>${seaSel(x)}</div><div class="act">${a}</div></div>`}).join('')+(all.length>items.length?`<button id="lmore" class="mb" style="text-align:center">${T('more',all.length-items.length)}</button>`:''):`<div class="empty">${sq.trim()||LS.min>0||LS.era!=='all'||LS.org!=='all'?T('noMatch'):T('nothing')}</div>`);
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;LS.more=60;render()});
   document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;move(b.dataset.id,m==='top'?'top':+m)});
   document.querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>toggleFav(b.dataset.fav));
   document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>openMenu(b.dataset.menu));
-  bindDrag();items.slice(0,15).forEach(i=>ensureMeta(shown(get(i))))}
+  bindDrag();lsBind();items.slice(0,15).forEach(i=>ensureMeta(shown(get(i))))}
 
 let stab='gen',prevView='swipe';
 function openSet(t){if(view!=='set')prevView=view;if(t)stab=t;view='set';render()}
