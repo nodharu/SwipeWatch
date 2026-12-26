@@ -1,4 +1,4 @@
-const VERSION='2.24';
+const VERSION='2.25';
 const SHARED_KEY=(typeof SW_TMDB_KEY==='string'?SW_TMDB_KEY.trim():'');
 const KEY=()=>SHARED_KEY||S.key||'';
 const FRIENDS=!!window.SW_FRIENDS;
@@ -544,13 +544,17 @@ async function feedCands(){const r=await buildRecs(),c=[];r.forEach(o=>{if(pass(
   if(c.length<60){const gen={};seeds().forEach(s=>((get(s.id)||{}).g||[]).forEach(g=>gen[g]=(gen[g]||0)+s.w));const top=Object.keys(gen).sort((a,b)=>gen[b]-gen[a]).slice(0,4),have=new Set(c);
     for(const id of order){if(c.length>=200)break;const x=M[id];if(!x||S.s[id]||have.has(id)||!pass(x))continue;if(!top.length||x.g.some(g=>top.includes(g))){c.push(id);have.add(id)}}}
   return c}
-function fdSize(){const f=$('#feed');if(f){const n=document.querySelector('nav');f.style.height=Math.max(380,innerHeight-f.getBoundingClientRect().top-(n?n.offsetHeight:70)-10)+'px'}}
+function fdSize(){const f=$('#feed');if(f){const n=document.querySelector('nav'),h=Math.max(380,innerHeight-Math.max(0,f.getBoundingClientRect().top)-(n?n.offsetHeight:70)-6);f.style.height=h+'px';f.style.setProperty('--vh',Math.max(240,h-124)+'px')}}
 addEventListener('resize',fdSize);
 if(!document.querySelector('meta[name=referrer]')){const m=document.createElement('meta');m.name='referrer';m.content='strict-origin-when-cross-origin';document.head.appendChild(m)}
 /* ---- 2.22: vertical viral clips (YouTube Shorts) for the For you feed ---- */
 const YTK=()=>(typeof SW_YT_KEY==='string'&&SW_YT_KEY.trim())||S.ytk||'';
-let SH={};try{SH=JSON.parse(localStorage.getItem('swipewatch-shorts')||'{}')}catch(e){}
-const shSave=()=>{try{localStorage.setItem('swipewatch-shorts',JSON.stringify(SH))}catch(e){SH={}}};
+let SH={};try{SH=JSON.parse(localStorage.getItem('swipewatch-shorts2')||'{}');localStorage.removeItem('swipewatch-shorts')}catch(e){}
+const shSave=()=>{try{localStorage.setItem('swipewatch-shorts2',JSON.stringify(SH))}catch(e){SH={}}};
+const OFFICIAL=/netflix|hbo|\bmax\b|prime video|amazon mgm|disney|hulu|apple tv|crunchyroll|warner|universal|sony pictures|paramount|peacock|\bfx\b|\bamc\b|bbc|a24|lionsgate|marvel|starz|showtime|adult swim|aniplex|toho|funimation|muse asia|ani-one|canal\+|arte|france tv|tf1|shahid|mbc/i;
+const KINDW=/\b(scene|scenes|clip|clips|edit|edits|series|show|season|episode|ep|movie|film|anime|trailer|teaser|netflix|hbo|prime|disney|crunchyroll|moment|moments|tv)\b/;
+const BADCAT=new Set(['2','10','15','17','19','20','26','27','28','29']);
+const phr=(t,p)=>!!p&&(' '+t+' ').includes(' '+p+' ');
 const nrm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&#?\w+;/g,' ').replace(/[^a-z0-9\u0600-\u06ff\u0900-\u097f\u3040-\u9fff]+/g,' ').trim();
 const unent=s=>{const t=document.createElement('textarea');t.innerHTML=s||'';return t.value};
 const isoS=d=>{const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(d||'')||[];return(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0)};
@@ -560,14 +564,22 @@ async function yt(path){let r;try{r=await fetch(`https://www.googleapis.com/yout
 function ytWhy(e){const r=String(e&&e.yt||''),m=String(e&&e.msg||'');if(/quota|dailyLimit/i.test(r))return T('ytQuota');if(/REFERRER|referer/i.test(r+m))return T('yr_ref');if(/SERVICE_DISABLED|accessNotConfigured|has not been used|is disabled/i.test(r+m))return T('yr_dis');if(/API_KEY_SERVICE_BLOCKED|blocked/i.test(r+m))return T('yr_api');if(/keyInvalid|API_KEY_INVALID|not valid/i.test(r+m))return T('yr_inv');if(/^http0|Failed to fetch|NetworkError/i.test(r+m))return T('yr_net');return T('yr_other',m||r)}
 /* Find up to 3 vertical, short, on-topic clips for a title, most viewed first (cached 30 days) */
 async function shortsFor(id){const c=SH[id];if(c&&Date.now()-c.ts<30*864e5)return c.v;if(FD.ytOff)return null;const x=get(id);if(!x)return[];
-  const name=x.k==='A'?(x.t2||x.t):(x.ol&&x.ol!=='en'&&x.t2?x.t2:x.t),q=`${name} ${x.k==='M'?'movie':x.k==='A'?'anime':'series'} #shorts`;
-  const s=await yt(`search?part=snippet&type=video&videoDuration=short&videoEmbeddable=true&safeSearch=moderate&maxResults=25&q=${encodeURIComponent(q)}`);
-  const sn={};(s.items||[]).forEach(i=>{if(i.id&&i.id.videoId)sn[i.id.videoId]=i.snippet||{}});const ids=Object.keys(sn);let v=[];
-  if(ids.length){const d=await yt(`videos?part=player,statistics,contentDetails&maxHeight=1280&id=${ids.join(',')}`);
-    const tok=nrm(name).split(' ').filter(w=>w.length>2),need=Math.max(1,Math.ceil(tok.length*.6));
-    v=(d.items||[]).filter(it=>{const p=it.player||{};return+p.embedHeight>+p.embedWidth&&isoS(it.contentDetails&&it.contentDetails.duration)<=180})
-      .filter(it=>{if(!tok.length)return true;const t=nrm((sn[it.id].title||'')+' '+(sn[it.id].description||''));return tok.filter(w=>t.includes(w)).length>=need})
-      .map(it=>({k:it.id,views:+((it.statistics||{}).viewCount||0),ch:unent(sn[it.id].channelTitle),tt:unent(sn[it.id].title)})).sort((a,b)=>b.views-a.views).slice(0,3)}
+  /* the name people use for the show (English for anime/foreign titles), plus its other name */
+  const prim=x.k==='A'?(x.t2||x.t):(x.ol&&x.ol!=='en'&&x.t2?x.t2:x.t),alt=prim===x.t?(x.t2||''):x.t,kind={M:'movie',T:'series',A:'anime'}[x.k]||'';
+  const s=await yt(`search?part=snippet&type=video&videoDuration=short&videoEmbeddable=true&safeSearch=moderate&maxResults=30&q=${encodeURIComponent(`"${prim}" ${kind} #shorts`)}`);
+  const ids=[...new Set((s.items||[]).map(i=>i.id&&i.id.videoId).filter(Boolean))];let v=[];
+  if(ids.length){const d=await yt(`videos?part=snippet,player,statistics,contentDetails&maxHeight=1280&id=${ids.join(',')}`);
+    const P=nrm(prim),A=alt&&nrm(alt).length>3&&nrm(alt)!==P?nrm(alt):'',generic=P.split(' ').length<2;
+    v=(d.items||[]).map(it=>{const sn=it.snippet||{},p=it.player||{},T=nrm(sn.title),G=nrm((sn.tags||[]).join(' ')),D=nrm(sn.description),C=nrm(sn.channelTitle);
+        if(!(+p.embedHeight>+p.embedWidth))return null;                                   // vertical only
+        if(isoS(it.contentDetails&&it.contentDetails.duration)>180)return null;            // short only
+        if(BADCAT.has(String(sn.categoryId)))return null;                                  // not music, gaming, how-to…
+        const has=t=>phr(t,P)||(A&&phr(t,A)),r=has(T)?3:has(G)?2:0;if(!r)return null;     // the show's full name in the title or tags
+        const off=OFFICIAL.test(sn.channelTitle||'')||phr(C,P);
+        if(generic&&!off&&!KINDW.test(T+' '+G+' '+D))return null;                           // one-word titles need a show/scene word too
+        const views=+((it.statistics||{}).viewCount||0);
+        return{k:it.id,views,off,ch:unent(sn.channelTitle),tt:unent(sn.title),sc:views*(off?3:1)*(r===3?1.5:1)}})
+      .filter(Boolean).sort((a,b)=>b.sc-a.sc).slice(0,3)}
   SH[id]={ts:Date.now(),v};shSave();return v}
 function renderFeed(){const vert=!!YTK()&&!FD.trailers,key=ft+'|'+fg+'|'+UI.lang+'|'+vert;
   if(!KEY()){main.innerHTML=`<div class="empty">${T('fdNoKey')}</div>`;return}
@@ -592,9 +604,8 @@ async function fdFill(gen,ahead){if(FD.filling===gen)return;FD.filling=gen;
 function fdAppend(id,c){const f=$('#feed');if(!f)return;const x=get(id),v=shown(x),w=FD.why[id],wx=w&&get(w),sec=document.createElement('section'),vert=!c.h;
   sec.className='fc'+(vert?' v':'');sec.dataset.fid=id;sec.dataset.k=c.k;FD.n++;
   const acts=`<button data-fa="q">＋<small>${T('fWant')}</small></button><button data-fa="w">✓<small>${T('fSeen')}</small></button><button data-fa="d">✕<small>${T('fNo')}</small></button><button data-fa="sim">✨<small>${T('fSim')}</small></button><button data-fa="snd">${FD.sound?'🔊':'🔇'}<small>${T('fSound')}</small></button>`;
-  const info=`<div class="fi"><div class="fwhy">${wx?T('because',esc(wx.t)):T('popularPick')}</div><h3>${esc(v.t)}</h3><p>${TK[x.k]} · ${v.y} · ★ ${(+v.r||0).toFixed(1)} ${v.rs||''}${vert?'':' · '+esc((x.g||[]).slice(0,3).join(', '))}</p>${vert?`<div class="fclip">▶ ${T('clipOf',esc(c.ch||'YouTube'))} · ${T('views',fmtV(c.views||0))}</div>`:`<div class="fsyn" data-sy="${v.id}">${esc(sn(v))}</div>`}<a class="fyt" href="https://www.youtube.com/${vert?'shorts/':'watch?v='}${encodeURIComponent(c.k)}" target="_blank" rel="noopener">${T('ytOpen')}</a></div>`;
-  sec.innerHTML=`<div class="fbg" style="background-image:url('${v.th||''}')"></div>`+(vert?`<div class="fvw"><div class="fv"><img src="https://i.ytimg.com/vi/${c.k}/hqdefault.jpg" alt="" loading="lazy"><b class="fplay">▶</b></div><div class="fa">${acts}</div></div>${info}`
-    :`<div class="fv"><img src="https://i.ytimg.com/vi/${c.k}/hqdefault.jpg" alt="" loading="lazy"><b class="fplay">▶</b></div>${info}<div class="fa">${acts}</div>`);
+  const info=`<div class="fi"><div class="fwhy">${wx?T('because',esc(wx.t)):T('popularPick')}</div><h3>${esc(v.t)}</h3><p>${TK[x.k]} · ${v.y} · ★ ${(+v.r||0).toFixed(1)} ${v.rs||''}${vert?'':' · '+esc((x.g||[]).slice(0,3).join(', '))}</p>${vert?`<div class="fclip">★ ${(+v.r||0).toFixed(1)} · ${c.off?'✔ ':''}${T('clipOf',esc(c.ch||'YouTube'))} · ${T('views',fmtV(c.views||0))}</div>`:`<div class="fsyn" data-sy="${v.id}">${esc(sn(v))}</div>`}<a class="fyt" href="https://www.youtube.com/${vert?'shorts/':'watch?v='}${encodeURIComponent(c.k)}" target="_blank" rel="noopener">${T('ytOpen')}</a></div>`;
+  sec.innerHTML=`<div class="fbg" style="background-image:url('${v.th||''}')"></div><div class="fv"><img src="https://i.ytimg.com/vi/${c.k}/hqdefault.jpg" alt="" loading="lazy"><b class="fplay">▶</b></div>${info}<div class="fa">${acts}</div>`;
   f.appendChild(sec);if(!vert)ensureMeta(v);fdObs().observe(sec)}
 let FO=null;
 function fdObs(){if(FO)return FO;FO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)fdActivate(e.target)}),{root:$('#feed'),threshold:.6});return FO}
@@ -607,11 +618,13 @@ function fdActivate(sec){const all=[...document.querySelectorAll('#feed .fc')];a
   fr.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';fr.setAttribute('allowfullscreen','');fr.title=(get(sec.dataset.fid)||{}).t||'';
   sec.querySelector('.fv').appendChild(fr);sec.classList.add('on')}
 const st222=document.createElement('style');st222.textContent=`
-.fc.v{justify-content:flex-start;gap:8px;padding:10px}
-.fvw{position:relative;display:flex;gap:8px;align-items:flex-end;justify-content:center;flex:1;min-height:0}
-.fc.v .fv{aspect-ratio:9/16;height:100%;width:auto;max-width:calc(100% - 64px);border-radius:16px}
-.fc.v .fa{flex-direction:column;width:56px;flex:none;gap:8px}.fc.v .fa button{padding:8px 2px;font-size:20px}
-.fc.v .fi h3{font-size:18px}.fc.v .fi p{margin:3px 0}.fyt{display:inline-block;margin-top:5px;font-size:12px;font-weight:700;color:#cbbcff;text-decoration:none}.fclip{font-size:12px;color:#ddd;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fdmode header{display:none}.fdmode #feed{margin:-12px -14px 0;border-radius:0}
+.fc.v{justify-content:flex-start;align-items:center;gap:6px;padding:8px 8px 10px}
+.fc.v .fv{height:var(--vh,70vh);width:auto;aspect-ratio:9/16;max-width:100%;border-radius:14px;flex:none}
+.fc.v .fi{width:100%;padding:0 4px;box-sizing:border-box}.fc.v .fwhy{font-size:11px;margin-bottom:1px}.fc.v .fi h3{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fc.v .fi p{display:none}.fc.v .fyt{display:none}
+.fwhy.fdone{color:#7dffb0}
+.fc.v .fa{width:100%;flex-direction:row;gap:6px}.fc.v .fa button{padding:6px 2px;font-size:17px;gap:1px}.fc.v .fa button small{font-size:9.5px}
+.fclip{font-size:12px;color:#ddd;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ytm{margin-top:10px;font-size:13px;line-height:1.45}.ytm.ok{color:#1e9e5a;font-weight:700}.ytm.bad{color:#e0484f}.ytm small{color:var(--mut);word-break:break-word}.fsetup{gap:10px;max-width:340px;margin:0 auto;color:#ddd}.fsetup b{font-size:17px;color:#fff}.fsetup input{width:100%;box-sizing:border-box}.fsetup button{width:100%;padding:11px;border-radius:12px}.fsetup small{font-size:11.5px;line-height:1.45;color:#aaa}
 #ytoff{height:auto;padding:30px 20px}
 .lsr1{grid-column:1/-1;display:flex;gap:6px}.lsr1 .lsl{flex:1}#lview{flex:none;width:46px;border-radius:12px;font-size:18px;padding:0}
@@ -626,7 +639,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
     document.querySelectorAll('[data-fa=snd]').forEach(z=>z.firstChild.textContent=FD.sound?'🔊':'🔇');const fr=sec.querySelector('iframe');
     if(fr)try{fr.contentWindow.postMessage(JSON.stringify({event:'command',func:FD.sound?'unMute':'mute',args:[]}),'*')}catch(x){}return}
   if(a==='sim'){showSimilar(id);return}
-  quickSet(id,a);sec.querySelectorAll('[data-fa]').forEach(z=>z.classList.toggle('on',z===b));st26(T('fDone_'+a));
+  quickSet(id,a);sec.querySelectorAll('[data-fa]').forEach(z=>z.classList.toggle('on',z===b));{const w=sec.querySelector('.fwhy');if(w){w.textContent=T('fDone_'+a);w.classList.add('fdone')}}
   const nx=sec.nextElementSibling;if(nx)setTimeout(()=>nx.scrollIntoView({behavior:'smooth'}),350)});
 addEventListener('keydown',e=>{if(view!=='feed'||!$('#feed')||(e.target.closest&&e.target.closest('input,select,textarea')))return;const s=document.querySelector('#feed .fc.on');if(!s)return;
   const t=e.key==='ArrowDown'?s.nextElementSibling:e.key==='ArrowUp'?s.previousElementSibling:null;if(t){e.preventDefault();t.scrollIntoView({behavior:'smooth'})}});
@@ -652,7 +665,7 @@ const st221=document.createElement('style');st221.textContent=`
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}`;document.head.appendChild(st221);
 const VO={swipe:0,feed:1,lists:2,pick:3,set:4};let lastView=null;
 main.addEventListener('animationend',()=>main.classList.remove('vin'));
-function render(){chips();banner();for(const[k,i]of[['swipe','n-swipe'],['feed','n-feed'],['lists','n-lists'],['pick','n-pick']])$('#'+i).className=view===k?'on':'';cog.classList.toggle('on',view==='set');$('#undo').style.display=view==='set'?'none':'';$('#filters').style.display=view==='set'?'none':'';ftog.style.display=view==='set'?'none':'';if(view==='set')HDR.classList.remove('fopen');sqEl.style.display=view==='lists'?'':'none';main.classList.toggle('sw',view==='swipe');main.classList.toggle('fdv',view==='feed');
+function render(){chips();banner();for(const[k,i]of[['swipe','n-swipe'],['feed','n-feed'],['lists','n-lists'],['pick','n-pick']])$('#'+i).className=view===k?'on':'';cog.classList.toggle('on',view==='set');$('#undo').style.display=view==='set'?'none':'';$('#filters').style.display=view==='set'?'none':'';ftog.style.display=view==='set'?'none':'';if(view==='set')HDR.classList.remove('fopen');sqEl.style.display=view==='lists'?'':'none';main.classList.toggle('sw',view==='swipe');main.classList.toggle('fdv',view==='feed');document.body.classList.toggle('fdmode',view==='feed');
   view==='swipe'?renderSwipe():view==='feed'?renderFeed():view==='lists'?renderLists():view==='pick'?renderPick():renderSet();
   if(lastView!==null&&lastView!==view){main.style.setProperty('--dx',(VO[view]>VO[lastView]?30:-30)+'px');main.classList.remove('vin');void main.offsetWidth;main.classList.add('vin')}lastView=view}
 $('#n-swipe').onclick=()=>{view='swipe';render()};$('#n-lists').onclick=()=>{view='lists';render()};
